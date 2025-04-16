@@ -23,6 +23,10 @@ add_llvm_library(CBIInstrumentPass MODULE
   src/CBIInstrument.cpp
   )
 
+add_llvm_library(ProfileInstrumentPass MODULE
+  src/ProfileInstrument.cpp
+  )
+
 add_library(runtime MODULE
   lib/runtime.c
   )
