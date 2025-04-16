@@ -1,0 +1,5 @@
+digraph "CFG for 'json_parse' function" {
+	label="CFG for 'json_parse' function";
+
+	Node0x9cc5d0 [shape=record,label="{entry:\l  %json.addr = alloca i8*, align 8\l  %length.addr = alloca i64, align 8\l  %settings = alloca %struct.json_settings, align 8\l  store i8* %json, i8** %json.addr, align 8\l  call void @llvm.dbg.declare(metadata i8** %json.addr, metadata !136,\l... metadata !DIExpression()), !dbg !137\l  store i64 %length, i64* %length.addr, align 8\l  call void @llvm.dbg.declare(metadata i64* %length.addr, metadata !138,\l... metadata !DIExpression()), !dbg !139\l  call void @llvm.dbg.declare(metadata %struct.json_settings* %settings,\l... metadata !140, metadata !DIExpression()), !dbg !156\l  %0 = bitcast %struct.json_settings* %settings to i8*, !dbg !156\l  call void @llvm.memset.p0i8.i64(i8* align 8 %0, i8 0, i64 48, i1 false),\l... !dbg !156\l  %1 = load i8*, i8** %json.addr, align 8, !dbg !157\l  %2 = load i64, i64* %length.addr, align 8, !dbg !158\l  %call = call %struct._json_value* @json_parse_ex(%struct.json_settings*\l... %settings, i8* %1, i64 %2, i8* null), !dbg !159\l  ret %struct._json_value* %call, !dbg !160\l}"];
+}

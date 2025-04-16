@@ -1,0 +1,15 @@
+digraph "CFG for 'main' function" {
+	label="CFG for 'main' function";
+
+	Node0x82c2c0 [shape=record,label="{entry:\l  %retval = alloca i32, align 4\l  %input = alloca [65536 x i8], align 16\l  %x = alloca i32, align 4\l  %y = alloca i32, align 4\l  %z = alloca i32, align 4\l  store i32 0, i32* %retval, align 4\l  call void @llvm.dbg.declare(metadata [65536 x i8]* %input, metadata !11,\l... metadata !DIExpression()), !dbg !16\l  %arraydecay = getelementptr inbounds [65536 x i8], [65536 x i8]* %input, i32\l... 0, i32 0, !dbg !17\l  %0 = load %struct._IO_FILE*, %struct._IO_FILE** @stdin, align 8, !dbg !18\l  %call = call i8* @fgets(i8* %arraydecay, i32 65536, %struct._IO_FILE* %0),\l... !dbg !19\l  call void @llvm.dbg.declare(metadata i32* %x, metadata !20, metadata\l... !DIExpression()), !dbg !21\l  store i32 0, i32* %x, align 4, !dbg !21\l  call void @llvm.dbg.declare(metadata i32* %y, metadata !22, metadata\l... !DIExpression()), !dbg !23\l  store i32 2, i32* %y, align 4, !dbg !23\l  call void @llvm.dbg.declare(metadata i32* %z, metadata !24, metadata\l... !DIExpression()), !dbg !25\l  %arraydecay1 = getelementptr inbounds [65536 x i8], [65536 x i8]* %input,\l... i32 0, i32 0, !dbg !26\l  %call2 = call i64 @strlen(i8* %arraydecay1) #4, !dbg !28\l  %rem = urem i64 %call2, 7, !dbg !29\l  %cmp = icmp eq i64 %rem, 0, !dbg !30\l  br i1 %cmp, label %if.then, label %if.end, !dbg !31\l|{<s0>T|<s1>F}}"];
+	Node0x82c2c0:s0 -> Node0x830570;
+	Node0x82c2c0:s1 -> Node0x8307e0;
+	Node0x830570 [shape=record,label="{if.then:                                          \l  %1 = load i32, i32* %y, align 4, !dbg !32\l  %2 = load i32, i32* %x, align 4, !dbg !34\l  %div = sdiv i32 %1, %2, !dbg !35\l  store i32 %div, i32* %z, align 4, !dbg !36\l  br label %if.end, !dbg !37\l}"];
+	Node0x830570 -> Node0x8307e0;
+	Node0x8307e0 [shape=record,label="{if.end:                                           \l  %arraydecay3 = getelementptr inbounds [65536 x i8], [65536 x i8]* %input,\l... i32 0, i32 0, !dbg !38\l  %call4 = call i64 @strlen(i8* %arraydecay3) #4, !dbg !40\l  %rem5 = urem i64 %call4, 13, !dbg !41\l  %cmp6 = icmp eq i64 %rem5, 0, !dbg !42\l  br i1 %cmp6, label %if.then7, label %if.end9, !dbg !43\l|{<s0>T|<s1>F}}"];
+	Node0x8307e0:s0 -> Node0x831990;
+	Node0x8307e0:s1 -> Node0x831a10;
+	Node0x831990 [shape=record,label="{if.then7:                                         \l  %3 = load i32, i32* %y, align 4, !dbg !44\l  %4 = load i32, i32* %x, align 4, !dbg !46\l  %inc = add nsw i32 %4, 1, !dbg !46\l  store i32 %inc, i32* %x, align 4, !dbg !46\l  %div8 = sdiv i32 %3, %inc, !dbg !47\l  store i32 %div8, i32* %z, align 4, !dbg !48\l  br label %if.end9, !dbg !49\l}"];
+	Node0x831990 -> Node0x831a10;
+	Node0x831a10 [shape=record,label="{if.end9:                                          \l  ret i32 0, !dbg !50\l}"];
+}

@@ -1,0 +1,25 @@
+digraph "CFG for 'main' function" {
+	label="CFG for 'main' function";
+
+	Node0x82b3e0 [shape=record,label="{entry:\l  %retval = alloca i32, align 4\l  %i = alloca i32, align 4\l  %j = alloca i32, align 4\l  %x = alloca i32, align 4\l  %y = alloca i32, align 4\l  %z = alloca i32, align 4\l  store i32 0, i32* %retval, align 4\l  call void @llvm.dbg.declare(metadata i32* %i, metadata !11, metadata\l... !DIExpression()), !dbg !12\l  call void @llvm.dbg.declare(metadata i32* %j, metadata !13, metadata\l... !DIExpression()), !dbg !14\l  store i32 0, i32* %j, align 4, !dbg !14\l  call void @llvm.dbg.declare(metadata i32* %x, metadata !15, metadata\l... !DIExpression()), !dbg !16\l  store i32 0, i32* %x, align 4, !dbg !16\l  call void @llvm.dbg.declare(metadata i32* %y, metadata !17, metadata\l... !DIExpression()), !dbg !18\l  store i32 2, i32* %y, align 4, !dbg !18\l  call void @llvm.dbg.declare(metadata i32* %z, metadata !19, metadata\l... !DIExpression()), !dbg !20\l  br label %while.cond, !dbg !21\l}"];
+	Node0x82b3e0 -> Node0x82f1f0;
+	Node0x82f1f0 [shape=record,label="{while.cond:                                       \l  %call = call i32 @getchar(), !dbg !22\l  store i32 %call, i32* %i, align 4, !dbg !23\l  %sub = sub nsw i32 %call, 48, !dbg !24\l  %cmp = icmp sge i32 %sub, 0, !dbg !25\l  br i1 %cmp, label %while.body, label %while.end, !dbg !21\l|{<s0>T|<s1>F}}"];
+	Node0x82f1f0:s0 -> Node0x82fbe0;
+	Node0x82f1f0:s1 -> Node0x82fcc0;
+	Node0x82fbe0 [shape=record,label="{while.body:                                       \l  %0 = load i32, i32* %i, align 4, !dbg !26\l  %cmp1 = icmp eq i32 %0, 121, !dbg !29\l  br i1 %cmp1, label %if.then, label %if.end, !dbg !30\l|{<s0>T|<s1>F}}"];
+	Node0x82fbe0:s0 -> Node0x830900;
+	Node0x82fbe0:s1 -> Node0x8309d0;
+	Node0x830900 [shape=record,label="{if.then:                                          \l  store i32 1, i32* %j, align 4, !dbg !31\l  br label %if.end, !dbg !33\l}"];
+	Node0x830900 -> Node0x8309d0;
+	Node0x8309d0 [shape=record,label="{if.end:                                           \l  %1 = load i32, i32* %j, align 4, !dbg !34\l  %cmp2 = icmp eq i32 %1, 1, !dbg !36\l  br i1 %cmp2, label %land.lhs.true, label %if.end5, !dbg !37\l|{<s0>T|<s1>F}}"];
+	Node0x8309d0:s0 -> Node0x8311e0;
+	Node0x8309d0:s1 -> Node0x8312c0;
+	Node0x8311e0 [shape=record,label="{land.lhs.true:                                    \l  %2 = load i32, i32* %i, align 4, !dbg !38\l  %cmp3 = icmp eq i32 %2, 120, !dbg !39\l  br i1 %cmp3, label %if.then4, label %if.end5, !dbg !40\l|{<s0>T|<s1>F}}"];
+	Node0x8311e0:s0 -> Node0x831850;
+	Node0x8311e0:s1 -> Node0x8312c0;
+	Node0x831850 [shape=record,label="{if.then4:                                         \l  %3 = load i32, i32* %y, align 4, !dbg !41\l  %4 = load i32, i32* %x, align 4, !dbg !43\l  %div = sdiv i32 %3, %4, !dbg !44\l  store i32 %div, i32* %z, align 4, !dbg !45\l  br label %if.end5, !dbg !46\l}"];
+	Node0x831850 -> Node0x8312c0;
+	Node0x8312c0 [shape=record,label="{if.end5:                                          \l  br label %while.cond, !dbg !21, !llvm.loop !47\l}"];
+	Node0x8312c0 -> Node0x82f1f0;
+	Node0x82fcc0 [shape=record,label="{while.end:                                        \l  ret i32 0, !dbg !49\l}"];
+}

@@ -1,0 +1,5 @@
+digraph "CFG for 'main' function" {
+	label="CFG for 'main' function";
+
+	Node0x82a520 [shape=record,label="{entry:\l  %retval = alloca i32, align 4\l  %x = alloca i32, align 4\l  %y = alloca i32, align 4\l  %z = alloca i32, align 4\l  store i32 0, i32* %retval, align 4\l  call void @llvm.dbg.declare(metadata i32* %x, metadata !11, metadata\l... !DIExpression()), !dbg !12\l  store i32 0, i32* %x, align 4, !dbg !12\l  call void @llvm.dbg.declare(metadata i32* %y, metadata !13, metadata\l... !DIExpression()), !dbg !14\l  %0 = load i32, i32* %x, align 4, !dbg !15\l  store i32 %0, i32* %y, align 4, !dbg !14\l  call void @llvm.dbg.declare(metadata i32* %z, metadata !16, metadata\l... !DIExpression()), !dbg !17\l  %1 = load i32, i32* %y, align 4, !dbg !18\l  %2 = load i32, i32* %x, align 4, !dbg !19\l  %div = sdiv i32 %1, %2, !dbg !20\l  store i32 %div, i32* %z, align 4, !dbg !17\l  ret i32 0, !dbg !21\l}"];
+}
