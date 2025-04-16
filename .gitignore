@@ -118,7 +118,11 @@ test/*.ll
 # Test results
 test/fuzz_output_*
 test/output_*.txt
+test/out_*.txt
 test/errors_*.txt
+test/test*
+test/sanity*
+!test/*.c
 
 # Core dumps
 core.*
