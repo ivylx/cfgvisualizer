@@ -120,6 +120,7 @@ test/fuzz_output_*
 test/output_*.txt
 test/out_*.txt
 test/errors_*.txt
+test/*.dot
 test/test*
 test/sanity*
 !test/*.c

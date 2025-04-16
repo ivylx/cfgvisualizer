@@ -1,5 +1,0 @@
-digraph "CFG for 'default_free' function" {
-	label="CFG for 'default_free' function";
-
-	Node0x97fc70 [shape=record,label="{entry:\l  %ptr.addr = alloca i8*, align 8\l  %user_data.addr = alloca i8*, align 8\l  store i8* %ptr, i8** %ptr.addr, align 8\l  call void @llvm.dbg.declare(metadata i8** %ptr.addr, metadata !132, metadata\l... !DIExpression()), !dbg !133\l  store i8* %user_data, i8** %user_data.addr, align 8\l  call void @llvm.dbg.declare(metadata i8** %user_data.addr, metadata !134,\l... metadata !DIExpression()), !dbg !135\l  %0 = load i8*, i8** %ptr.addr, align 8, !dbg !136\l  call void @free(i8* %0) #8, !dbg !137\l  ret void, !dbg !138\l}"];
-}
