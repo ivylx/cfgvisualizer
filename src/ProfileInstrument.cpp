@@ -15,13 +15,25 @@ void instrumentProfTime(Module *M, CallInst *Call, int Line, int Col) {
 
   Value *LineVal = ConstantInt::get(Int32Type, Line);
   Value *ColVal = ConstantInt::get(Int32Type, Col);
-  Value *Begin = ConstantInt::get(BoolType, true); // TODO: dummy for now
+  Value *Begin = ConstantInt::get(BoolType, true);
+  Value *End = ConstantInt::get(BoolType, false);
 
   auto *ProfTime = M->getFunction(PROFILE_TIME_FUNCTION_NAME);
 
   std::vector<Value *> Args = {LineVal, ColVal, Begin};
 
+  // record time before function call
   CallInst::Create(ProfTime, Args, "", Call);
+
+  // record time after function call
+  Args = {LineVal, ColVal, End};
+  Instruction *NextInst = Call->getNextNode();
+  if (NextInst) {
+    CallInst::Create(ProfTime, Args, "", NextInst);
+  } else {
+    // last instruction must insert before the block's terminator
+    CallInst::Create(ProfTime, Args, "", Call->getParent()->getTerminator());
+  }
 }
 
 bool ProfileInstrument::runOnFunction(Function &F) {
@@ -50,6 +62,7 @@ bool ProfileInstrument::runOnFunction(Function &F) {
     int Col = DebugLoc.getCol();
     // outs() << "Line: " << Line << ", Col: " << Col << "\n";
 
+    // instrument function calls
     if (auto *CI = dyn_cast<CallInst>(&Inst)) {
       if (CI->getType()->isIntegerTy(32)) {
         // for debugging
