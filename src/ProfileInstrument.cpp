@@ -6,9 +6,40 @@ namespace instrument {
 
 const auto PASS_NAME = "ProfileInstrument";
 const auto PASS_DESC = "Instrumentation for Profiling";
-static const char *PROFILE_TIME_FUNCTION_NAME = "__prof_time__";
+static const char *PROF_CALL_TIME_FUNCTION_NAME = "__prof_call_time__";
+static const char *PROF_BB_TIME_FUNCTION_NAME = "__prof_bb_time__";
 
-void instrumentProfTime(Module *M, CallInst *Call, int Line, int Col) {
+// TODO:
+// - basic block total time
+// - function call count (can be inferred from timestamps right?)
+// - memory usage: measure allocation overhead from calls to malloc
+// - i/o time: special treatment of read, write, etc.?
+// - instruction-level count?
+
+void instrumentBBProfTime(Module *M, BasicBlock *BB) {
+  // setup
+  auto &Context = M->getContext();
+
+  auto BoolType = Type::getInt1Ty(Context);
+
+  // set insertion point before making a string pointer
+  IRBuilder<> Builder(&*BB->getFirstInsertionPt());
+
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "foo"); // TODO: fix foo and make name more specific to each function too
+  Value *Begin = ConstantInt::get(BoolType, true);
+  Value *End = ConstantInt::get(BoolType, false);
+
+  auto *ProfTime = M->getFunction(PROF_BB_TIME_FUNCTION_NAME);
+
+  // insert call at beginning of BB
+  Builder.CreateCall(ProfTime, {BBName, Begin});
+
+  // insert call at end of BB
+  Builder.SetInsertPoint(BB->getTerminator());
+  Builder.CreateCall(ProfTime, {BBName, End});
+}
+
+void instrumentCallProfTime(Module *M, CallInst *Call, int Line, int Col) {
   auto &Context = M->getContext();
   auto Int32Type = Type::getInt32Ty(Context);
   auto BoolType = Type::getInt1Ty(Context);
@@ -18,7 +49,7 @@ void instrumentProfTime(Module *M, CallInst *Call, int Line, int Col) {
   Value *Begin = ConstantInt::get(BoolType, true);
   Value *End = ConstantInt::get(BoolType, false);
 
-  auto *ProfTime = M->getFunction(PROFILE_TIME_FUNCTION_NAME);
+  auto *ProfTime = M->getFunction(PROF_CALL_TIME_FUNCTION_NAME);
 
   std::vector<Value *> Args = {LineVal, ColVal, Begin};
 
@@ -37,6 +68,7 @@ void instrumentProfTime(Module *M, CallInst *Call, int Line, int Col) {
 }
 
 bool ProfileInstrument::runOnFunction(Function &F) {
+  // setup
   auto FunctionName = F.getName().str();
   outs() << "Running " << PASS_DESC << " on function " << FunctionName << "\n";
 
@@ -45,32 +77,39 @@ bool ProfileInstrument::runOnFunction(Function &F) {
 
   Type *VoidType = Type::getVoidTy(Context);
   Type *Int32Type = Type::getInt32Ty(Context);
+  Type *CharPtrType = Type::getInt8PtrTy(Context);
   Type *BoolType = Type::getInt1Ty(Context);
 
-  M->getOrInsertFunction(PROFILE_TIME_FUNCTION_NAME, VoidType, Int32Type,
-                         Int32Type, BoolType);
+  M->getOrInsertFunction(PROF_CALL_TIME_FUNCTION_NAME, VoidType, Int32Type, Int32Type, BoolType);
+  M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, CharPtrType, BoolType);
+  
+  // iterate over all basic blocks and instructions
+  for (BasicBlock &BB : F) {
+    instrumentBBProfTime(M, &BB);
 
-  for (inst_iterator Iter = inst_begin(F), E = inst_end(F); Iter != E; ++Iter) {
-    Instruction &Inst = (*Iter);
-    llvm::DebugLoc DebugLoc = Inst.getDebugLoc();
-    if (!DebugLoc) {
-      // Skip Instruction if it doesn't have debug information.
-      continue;
-    }
+    // iterate over instruction in BB
+    for (Instruction &Inst : BB) {
+      llvm::DebugLoc DebugLoc = Inst.getDebugLoc();
+      if (!DebugLoc) {
+        // Skip Instruction if it doesn't have debug information.
+        continue;
+      }
 
-    int Line = DebugLoc.getLine();
-    int Col = DebugLoc.getCol();
-    // outs() << "Line: " << Line << ", Col: " << Col << "\n";
+      int Line = DebugLoc.getLine();
+      int Col = DebugLoc.getCol();
+      // outs() << "Line: " << Line << ", Col: " << Col << "\n";
 
-    // instrument function calls
-    if (auto *CI = dyn_cast<CallInst>(&Inst)) {
-      if (CI->getType()->isIntegerTy(32)) {
-        // for debugging
-        // outs() << "calling return...\n";
-        instrumentProfTime(M, CI, Line, Col);
+      // instrument function calls
+      if (auto *CI = dyn_cast<CallInst>(&Inst)) {
+        if (CI->getType()->isIntegerTy(32)) {
+          // for debugging
+          // outs() << "calling return...\n";
+          instrumentCallProfTime(M, CI, Line, Col);
+        }
       }
     }
   }
+  
   return true;
 }
 

@@ -62,13 +62,24 @@ void __cbi_return__(int line, int col, int rv) {
   fclose(f);
 }
 
-void __prof_time__(int line, int col, bool begin) {
+void __prof_call_time__(int line, int col, bool begin) {
   char logfile[STR_MAX_SIZE];
   get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
   FILE *f = fopen(logfile, "a");
   fprintf(
       f,
-      "{\"kind\": \"time\", \"line\": %d, \"column\": %d, \"begin\": %s, \"value\": %f}\n",
+      "{\"kind\": \"call_time\", \"line\": %d, \"column\": %d, \"begin\": %s, \"value\": %f}\n",
       line, col, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
+  fclose(f);
+}
+
+void __prof_bb_time__(const char* name, bool begin) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"bb_time\", \"name\": \"%s\", \"begin\": %s, \"value\": %f}\n",
+      name, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
   fclose(f);
 }
