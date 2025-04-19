@@ -19,24 +19,28 @@ static const char *PROF_BB_TIME_FUNCTION_NAME = "__prof_bb_time__";
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   // setup
   auto &Context = M->getContext();
-
   auto BoolType = Type::getInt1Ty(Context);
 
   // set insertion point before making a string pointer
   IRBuilder<> Builder(&*BB->getFirstInsertionPt());
 
-  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "foo"); // TODO: fix foo and make name more specific to each function too
+  // initialize args to use
   Value *Begin = ConstantInt::get(BoolType, true);
   Value *End = ConstantInt::get(BoolType, false);
+
+  // get parent function name and basic block name
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
 
   auto *ProfTime = M->getFunction(PROF_BB_TIME_FUNCTION_NAME);
 
   // insert call at beginning of BB
-  Builder.CreateCall(ProfTime, {BBName, Begin});
+  Builder.CreateCall(ProfTime, {FcnName, BBName, Begin});
 
   // insert call at end of BB
   Builder.SetInsertPoint(BB->getTerminator());
-  Builder.CreateCall(ProfTime, {BBName, End});
+  Builder.CreateCall(ProfTime, {FcnName, BBName, End});
 }
 
 void instrumentCallProfTime(Module *M, CallInst *Call, int Line, int Col) {
@@ -81,7 +85,7 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   Type *BoolType = Type::getInt1Ty(Context);
 
   M->getOrInsertFunction(PROF_CALL_TIME_FUNCTION_NAME, VoidType, Int32Type, Int32Type, BoolType);
-  M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, CharPtrType, BoolType);
+  M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, CharPtrType, CharPtrType, BoolType);
   
   // iterate over all basic blocks and instructions
   for (BasicBlock &BB : F) {

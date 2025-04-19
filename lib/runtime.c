@@ -68,18 +68,18 @@ void __prof_call_time__(int line, int col, bool begin) {
   FILE *f = fopen(logfile, "a");
   fprintf(
       f,
-      "{\"kind\": \"call_time\", \"line\": %d, \"column\": %d, \"begin\": %s, \"value\": %f}\n",
+      "{\"kind\": \"call_time\", \"line\": %d, \"column\": %d, \"begin\": %s, \"timestamp\": %f}\n",
       line, col, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
   fclose(f);
 }
 
-void __prof_bb_time__(const char* name, bool begin) {
+void __prof_bb_time__(const char* fcn_name, const char* bb_name, bool begin) {
   char logfile[STR_MAX_SIZE];
   get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
   FILE *f = fopen(logfile, "a");
   fprintf(
       f,
-      "{\"kind\": \"bb_time\", \"name\": \"%s\", \"begin\": %s, \"value\": %f}\n",
-      name, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
+      "{\"kind\": \"bb_time\", \"function_name\": \"%s\", \"bb_name\": \"%s\", \"begin\": %s, \"timestamp\": %f}\n",
+      fcn_name, bb_name, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
   fclose(f);
 }
