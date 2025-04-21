@@ -29,10 +29,11 @@ all: ${TARGETS}
 
 	opt -load ../build/InstrumentPass.so -Instrument -S $@.ll -o $@.instrumented.ll
 	opt -load ../build/CBIInstrumentPass.so -CBIInstrument -S $@.instrumented.ll -o $@.cbi.instrumented.ll
-	clang -o $@ -L${PWD}/../build -lruntime -lm $@.cbi.instrumented.ll
+	opt -load ../build/ProfileInstrumentPass.so -ProfileInstrument -S $@.cbi.instrumented.ll -o $@.prof.instrumented.ll
+	clang -o $@ -L${PWD}/../build -lruntime -lm $@.prof.instrumented.ll
 
 fuzz-%: %
 	@./test.sh $< 10s
 
 clean:
-	rm -rf *.ll *.cov *.jsonl *.json core.* fuzz_output_* ${TARGETS} *.dot *.png
+	rm -rf *.ll *.cov *.jsonl *.json core.* fuzz_output_* ${TARGETS} *.dot .*.dot *.png
