@@ -8,13 +8,46 @@ const auto PASS_NAME = "ProfileInstrument";
 const auto PASS_DESC = "Instrumentation for Profiling";
 static const char *PROF_CALL_TIME_FUNCTION_NAME = "__prof_call_time__";
 static const char *PROF_BB_TIME_FUNCTION_NAME = "__prof_bb_time__";
+static const char *PROF_MALLOC_FUNCTION_NAME = "__prof_malloc__";
 
-// TODO:
-// - basic block total time
+// ideas:
 // - function call count (can be inferred from timestamps right?)
-// - memory usage: measure allocation overhead from calls to malloc
+// - memory usage: measure allocation overhead from calls to malloc - how to handle free?
 // - i/o time: special treatment of read, write, etc.?
 // - instruction-level count?
+
+void instrumentMalloc(Module *M, CallInst *Malloc, int Line, int Col) {
+  // setup
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  if (Malloc->getNextNode()) { // insert call right after malloc
+    Builder.SetInsertPoint(Malloc->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Malloc->getParent()->getTerminator());
+  }
+  Function *ProfMalloc = M->getFunction(PROF_MALLOC_FUNCTION_NAME);
+  
+  // get types required for args to hook
+  auto Int32Type = Type::getInt32Ty(Ctx);
+  
+  // convert line and col to llvm values
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal = ConstantInt::get(Int32Type, Col);
+
+  // get caller name (both function and basic block)
+  BasicBlock *BB = Malloc->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon"); // TODO: sometimes leads to duplicate global vars
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // get the size and address
+  Value *SizeVal = Malloc->getArgOperand(0); // i64
+  Value *AddrVal = Malloc; // i8*
+
+  // instrument
+  Builder.CreateCall(ProfMalloc, {LineVal, ColVal, FcnName, BBName, SizeVal, AddrVal});
+
+}
 
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   // setup
@@ -79,13 +112,15 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   LLVMContext &Context = F.getContext();
   Module *M = F.getParent();
 
-  Type *VoidType = Type::getVoidTy(Context);
-  Type *Int32Type = Type::getInt32Ty(Context);
-  Type *CharPtrType = Type::getInt8PtrTy(Context);
-  Type *BoolType = Type::getInt1Ty(Context);
+  Type *VoidType = Type::getVoidTy(Context); // return type
+  Type *Int32Type = Type::getInt32Ty(Context); // line/col values
+  Type *Int8PtrType = Type::getInt8PtrTy(Context); // chars and addresses
+  Type *BoolType = Type::getInt1Ty(Context); // booleans
+  Type *SizeTType = M->getDataLayout().getIntPtrType(Context); // size_t type (portable between 32 and 64 bit systems)
 
   M->getOrInsertFunction(PROF_CALL_TIME_FUNCTION_NAME, VoidType, Int32Type, Int32Type, BoolType);
-  M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, CharPtrType, CharPtrType, BoolType);
+  M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, Int8PtrType, Int8PtrType, BoolType);
+  M->getOrInsertFunction(PROF_MALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType);
   
   // iterate over all basic blocks and instructions
   for (BasicBlock &BB : F) {
@@ -105,7 +140,11 @@ bool ProfileInstrument::runOnFunction(Function &F) {
 
       // instrument function calls
       if (auto *CI = dyn_cast<CallInst>(&Inst)) {
-        if (CI->getType()->isIntegerTy(32)) {
+        if (Function *calledFunc = CI->getCalledFunction()) {
+          if (calledFunc->getName() == "malloc") {
+            instrumentMalloc(M, CI, Line, Col);
+          }
+        } else if (CI->getType()->isIntegerTy(32)) {
           // for debugging
           // outs() << "calling return...\n";
           instrumentCallProfTime(M, CI, Line, Col);

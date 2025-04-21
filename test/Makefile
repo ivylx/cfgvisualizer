@@ -36,4 +36,4 @@ fuzz-%: %
 	@./test.sh $< 10s
 
 clean:
-	rm -rf *.ll *.cov *.jsonl *.json core.* fuzz_output_* ${TARGETS} *.dot *.png
+	rm -rf *.ll *.cov *.jsonl *.json core.* fuzz_output_* ${TARGETS} *.dot .*.dot *.png

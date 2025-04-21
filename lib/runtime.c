@@ -79,7 +79,18 @@ void __prof_bb_time__(const char* fcn_name, const char* bb_name, bool begin) {
   FILE *f = fopen(logfile, "a");
   fprintf(
       f,
-      "{\"kind\": \"bb_time\", \"function_name\": \"%s\", \"bb_name\": \"%s\", \"begin\": %s, \"timestamp\": %f}\n",
+      "{\"kind\": \"bb_time\", \"parent_function\": \"%s\", \"bb_name\": \"%s\", \"begin\": %s, \"timestamp\": %f}\n",
       fcn_name, bb_name, begin ? "true" : "false", (double)clock() / CLOCKS_PER_SEC * 1000);
   fclose(f);
 }
+
+void __prof_malloc__(int line, int col, const char* fcn_name, const char* bb_name, size_t size, void* addr) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"malloc\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"address\": %p}\n",
+      line, col, fcn_name, bb_name, size, addr);
+  fclose(f);
+};
