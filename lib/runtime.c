@@ -90,7 +90,7 @@ void __prof_malloc__(int line, int col, const char* fcn_name, const char* bb_nam
   FILE *f = fopen(logfile, "a");
   fprintf(
       f,
-      "{\"kind\": \"malloc\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"address\": %p}\n",
+      "{\"kind\": \"malloc\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"address\": \"%p\"}\n",
       line, col, fcn_name, bb_name, size, addr);
   fclose(f);
 };
