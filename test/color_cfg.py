@@ -41,13 +41,13 @@ def main(jsonl_file, input_dot_file, output_dot_file):
         min_time = min(all_times)
         max_time = max(all_times)
         norm = colors.Normalize(vmin=min_time, vmax=max_time)
-        heatmap = cm.get_heatmap('coolwarm')  
+        cmap = cm.get_cmap('coolwarm')  
 
     # map basic block names to color hex values
     bb_colors = {}
     if avg_times:
         for bb_name, avg_time in avg_times.items():
-            hex_color = heatmap(norm(avg_time))
+            hex_color = cmap(norm(avg_time))
             bb_colors[bb_name] = colors.to_hex(hex_color)
 
     # parse dot file to color nodes
