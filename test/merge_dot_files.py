@@ -24,8 +24,16 @@ def merge_dot_files(source_name):
         match = re.match(rf"{re.escape(source_name)}\.(.*?)\.colored_cfg\.dot", os.path.basename(dot_file))
         func_label = match.group(1) if match else "unknown"
 
+        display_label = func_label
+        if 'mem_out' in func_label:
+            func_label = f"memory_{func_label.replace('mem_out.', '')}"
+            display_label = f"{func_label.replace('memory_', '')} (malloc or free executed)"
+
+        print("function label: ", func_label)
+        print("display label: ", display_label)
+
         merged_lines.append(f'\n\tsubgraph cluster_{func_label} {{\n')
-        merged_lines.append(f'\t\tlabel="Function: {func_label}";\n')
+        merged_lines.append(f'\t\tlabel="Function: {display_label}";\n')
 
         in_graph = False
         for line in lines:
@@ -36,9 +44,11 @@ def merge_dot_files(source_name):
                 in_graph = False
                 continue
 
-            # skip inner graph labels
             if re.match(r'\s*label="CFG for .* function";', line):
                 continue
+
+            # Prefix all node names and their references with the function label
+            line = re.sub(r'(?<!\w)(Node\w+)', rf'{func_label}_\1', line)
 
             if in_graph or (not line.strip().startswith("digraph") and not line.strip() == "}"):
                 merged_lines.append(f"\t\t{line}" if line.strip() else line)
