@@ -94,3 +94,14 @@ void __prof_malloc__(int line, int col, const char* fcn_name, const char* bb_nam
       line, col, fcn_name, bb_name, size, addr);
   fclose(f);
 };
+
+void __prof_free__(int line, int col, const char* fcn_name, const char* bb_name, void* addr) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"free\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, addr);
+  fclose(f);
+};
