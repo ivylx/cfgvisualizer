@@ -95,6 +95,28 @@ void __prof_malloc__(int line, int col, const char* fcn_name, const char* bb_nam
   fclose(f);
 };
 
+void __prof_calloc__(int line, int col, const char* fcn_name, const char* bb_name, size_t nmemb, size_t size, void* addr) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"calloc\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"nmemb\": %zu, \"size\": %zu, \"total_size\": %zu, \"address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, nmemb, size, nmemb * size, addr);
+  fclose(f);
+};
+
+void __prof_realloc__(int line, int col, const char* fcn_name, const char* bb_name, size_t new_size, void* old_addr, void* new_addr) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"realloc\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"new_size\": %zu, \"old_address\": \"%p\", \"new_address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, new_size, old_addr, new_addr);
+  fclose(f);
+};
+
 void __prof_free__(int line, int col, const char* fcn_name, const char* bb_name, void* addr) {
   char logfile[STR_MAX_SIZE];
   get_logfile(logfile, sizeof(logfile), ".prof.jsonl");

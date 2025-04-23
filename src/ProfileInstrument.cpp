@@ -9,6 +9,8 @@ const auto PASS_DESC = "Instrumentation for Profiling";
 static const char *PROF_CALL_TIME_FUNCTION_NAME = "__prof_call_time__";
 static const char *PROF_BB_TIME_FUNCTION_NAME = "__prof_bb_time__";
 static const char *PROF_MALLOC_FUNCTION_NAME = "__prof_malloc__";
+static const char *PROF_CALLOC_FUNCTION_NAME = "__prof_calloc__";
+static const char *PROF_REALLOC_FUNCTION_NAME = "__prof_realloc__";
 static const char *PROF_FREE_FUNCTION_NAME = "__prof_free__";
 
 // ideas:
@@ -80,6 +82,77 @@ void instrumentMalloc(Module *M, CallInst *Malloc, int Line, int Col) {
   // instrument
   Builder.CreateCall(ProfMalloc, {LineVal, ColVal, FcnName, BBName, SizeVal, AddrVal});
 
+}
+
+void instrumentCalloc(Module *M, CallInst *Calloc, int Line, int Col) {
+  // setup
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  if (Calloc->getNextNode()) { // insert call right after calloc
+    Builder.SetInsertPoint(Calloc->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Calloc->getParent()->getTerminator());
+  }
+
+  Function *ProfCalloc = M->getFunction(PROF_CALLOC_FUNCTION_NAME);
+
+  // get types required for args to hook
+  auto Int32Type = Type::getInt32Ty(Ctx);
+  auto Int64Type = Type::getInt64Ty(Ctx);
+
+  // convert line and col to llvm values
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal = ConstantInt::get(Int32Type, Col);
+
+  // get caller name (both function and basic block)
+  BasicBlock *BB = Calloc->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // get nmemb and size, then compute total size
+  Value *NmembVal = Calloc->getArgOperand(0); // i64
+  Value *SizeVal  = Calloc->getArgOperand(1); // i64
+  Value *TotalSize = Builder.CreateMul(NmembVal, SizeVal);
+
+  Value *AddrVal = Calloc; // i8*
+
+  // instrument
+  Builder.CreateCall(ProfCalloc, {LineVal, ColVal, FcnName, BBName, NmembVal, SizeVal, AddrVal});
+}
+
+void instrumentRealloc(Module *M, CallInst *Realloc, int Line, int Col) {
+  // setup
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  if (Realloc->getNextNode()) {
+    Builder.SetInsertPoint(Realloc->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Realloc->getParent()->getTerminator());
+  }
+
+  Function *ProfRealloc = M->getFunction(PROF_REALLOC_FUNCTION_NAME);
+
+  auto Int32Type = Type::getInt32Ty(Ctx);
+
+  // convert line and col
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal  = ConstantInt::get(Int32Type, Col);
+
+  // get names
+  BasicBlock *BB = Realloc->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // get realloc args
+  Value *OldAddrVal = Realloc->getArgOperand(0); // i8* or void*
+  Value *NewSizeVal = Realloc->getArgOperand(1); // i64
+  Value *NewAddrVal = Realloc;                   // result of realloc
+
+  Builder.CreateCall(ProfRealloc, {
+    LineVal, ColVal, FcnName, BBName, NewSizeVal, OldAddrVal, NewAddrVal
+  });
 }
 
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
@@ -154,6 +227,8 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   M->getOrInsertFunction(PROF_CALL_TIME_FUNCTION_NAME, VoidType, Int32Type, Int32Type, BoolType);
   M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, Int8PtrType, Int8PtrType, BoolType);
   M->getOrInsertFunction(PROF_MALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType);
+  M->getOrInsertFunction(PROF_CALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, SizeTType, Int8PtrType);
+  M->getOrInsertFunction(PROF_REALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType, Int8PtrType);
   M->getOrInsertFunction(PROF_FREE_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType);
   
   // iterate over all basic blocks and instructions
@@ -175,9 +250,14 @@ bool ProfileInstrument::runOnFunction(Function &F) {
       // instrument function calls
       if (auto *CI = dyn_cast<CallInst>(&Inst)) {
         if (Function *calledFunc = CI->getCalledFunction()) {
-          if (calledFunc->getName() == "malloc") {
+          StringRef fnName = calledFunc->getName();
+          if (fnName == "malloc") {
             instrumentMalloc(M, CI, Line, Col);
-          } else if (calledFunc->getName() == "free") {
+          } else if (fnName == "calloc") {
+            instrumentCalloc(M, CI, Line, Col);
+          } else if (fnName == "realloc") {
+            instrumentRealloc(M, CI, Line, Col);
+          } else if (fnName == "free") {
             instrumentFree(M, CI, Line, Col);
           }
         } else if (CI->getType()->isIntegerTy(32)) {
