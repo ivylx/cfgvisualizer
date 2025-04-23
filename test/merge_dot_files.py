@@ -29,8 +29,9 @@ def merge_dot_files(source_name):
             func_label = f"memory_{func_label.replace('mem_out.', '')}"
             display_label = f"{func_label.replace('memory_', '')} (malloc or free executed)"
 
-        print("function label: ", func_label)
-        print("display label: ", display_label)
+        # for debugging
+        # print("function label: ", func_label)
+        # print("display label: ", display_label)
 
         merged_lines.append(f'\n\tsubgraph cluster_{func_label} {{\n')
         merged_lines.append(f'\t\tlabel="Function: {display_label}";\n')

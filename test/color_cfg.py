@@ -35,11 +35,14 @@ def main(jsonl_file, input_dot_file, output_dot_file):
             elif event['kind'] == 'malloc':
                 malloc_blocks.add((event['parent_function'], event['parent_bb']))
                 malloc_event = True
-                print("added")
+                # for debugging
+                # print("malloc added")
             # parse for free events
             elif event['kind'] == 'free':
                 free_blocks.add((event['parent_function'], event['parent_bb']))
                 free_event = True
+                # for debugging
+                # print("free added")
 
     # get average of duratons in case a basic block runs multiple times - not just once
     avg_times = {}
@@ -79,35 +82,20 @@ def main(jsonl_file, input_dot_file, output_dot_file):
             color = bb_colors.get(bb_name, "#d3d3d3")
             mem_color = "#d3d3d3"
 
-            # create labels for malloc and frees at the node its executed
-            # label_malloc = ""
-            # label_free = ""
-            # for (func, block) in malloc_blocks:
-            #     if block == bb_name:
-            #         label_malloc += "\\nmalloc()"
-            # for (func, block) in free_blocks:
-            #     if block == bb_name:
-            #         label_free += "\\nfree()"
-
             # only for memory_usage cfg
             if malloc_event or free_event:
                 for (func, block) in malloc_blocks:
                     if block == bb_name:
+                        # pink
                         mem_color = "#FFC0CB"
                 for (func, block) in free_blocks:
                     if block == bb_name:
+                        # purple
                         mem_color = "#DDA0DD"     
                 mem_line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{mem_color}",')
       
 
             line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{color}",')
-            # # insert malloc and free label before end of label block
-            # if label_malloc:
-            #     line = line.replace('|{<s0>T|<s1>F}}', '  malloc() executed in this block\\l|{<s0>T|<s1>F}}')
-            #     memory_colored_cfg_lines.append(line)
-            # if label_free:
-            #     line = line.replace('|{<s0>T|<s1>F}}', '  free() executed in this block\\l|{<s0>T|<s1>F}}')
-                # memory_colored_cfg_lines.append(line)
 
         colored_cfg_lines.append(line)
         if malloc_event:
@@ -119,8 +107,9 @@ def main(jsonl_file, input_dot_file, output_dot_file):
     
     if malloc_event or free_event:
         output_dot_file = re.sub(r'^(.*?)(\.\w+\.colored_cfg\.dot)$', r'\1.mem_out\2', output_dot_file)
-        print(output_dot_file)
-        print("outputted malloc/free cfg")
+        # for debugging
+        # print("new output file name for malloc/free: ", output_dot_file)
+        # print("outputted malloc/free cfg")
         with open(output_dot_file, 'w') as f:
             f.writelines(memory_colored_cfg_lines)
 
