@@ -8,27 +8,34 @@ import matplotlib.colors as colors
 def main(jsonl_file, input_dot_file, output_dot_file):
     basic_blocks = {}
     profiling_data = defaultdict(list)
+    malloc_blocks = set()
+    free_blocks = set()
 
-    # parse jsonl file for timestamps for each basic block
     with open(jsonl_file, 'r') as f:
         for line in f:
             event = json.loads(line)
 
-            # ignore malloc events for now
-            if event['kind'] != 'bb_time':
-                continue
+            # parse jsonl file for timestamps for each basic block
+            if event['kind'] == 'bb_time':
     
-            function = event['parent_function']
-            bb_name = event['bb_name']
-            key = (function, bb_name)
+                function = event['parent_function']
+                bb_name = event['bb_name']
+                key = (function, bb_name)
 
-            if event['begin']:
-                basic_blocks.setdefault(key, []).append(event['timestamp'])
-            else:
-                if key in basic_blocks and basic_blocks[key]:
-                    start_time = basic_blocks[key].pop(0)
-                    duration = event['timestamp'] - start_time
-                    profiling_data[key].append(duration)
+                if event['begin']:
+                    basic_blocks.setdefault(key, []).append(event['timestamp'])
+                else:
+                    if key in basic_blocks and basic_blocks[key]:
+                        start_time = basic_blocks[key].pop(0)
+                        duration = event['timestamp'] - start_time
+                        profiling_data[key].append(duration)
+            # parse for malloc events
+            elif event['kind'] == 'malloc':
+                malloc_blocks.add((event['parent_function'], event['parent_bb']))
+                print("added")
+            # parse for free events
+            elif event['kind'] == 'free':
+                free_blocks.add((event['parent_function'], event['parent_bb']))
 
     # get average of duratons in case a basic block runs multiple times - not just once
     avg_times = {}
@@ -62,13 +69,25 @@ def main(jsonl_file, input_dot_file, output_dot_file):
         match = node_pattern.search(line)
         if match:
             node_name, bb_name = match.groups()
-            # nodes that ran will have associated color value
-            if bb_name in bb_colors:
-                color = bb_colors[bb_name]
-            # nodes that were not executed will be colored grey
-            else:
-                color = "#d3d3d3"
-            line = line.replace('[shape=record,', '[shape=record, style=filled, fillcolor="{}", '.format(color))
+            # node is colored gray if its not executed
+            color = bb_colors.get(bb_name, "#d3d3d3") 
+
+            # create labels for malloc and frees at the node its executed
+            label_malloc = ""
+            label_free = ""
+            for (func, block) in malloc_blocks:
+                if block == bb_name:
+                    label_malloc += "\\nmalloc()"
+            for (func, block) in free_blocks:
+                if block == bb_name:
+                    label_free += "\\nfree()"
+
+            line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{color}",')
+            # insert malloc and free label before end of label block
+            if label_malloc:
+                line = line.replace('|{<s0>T|<s1>F}}', '  malloc() executed in this block\\l|{<s0>T|<s1>F}}')
+            if label_free:
+                line = line.replace('|{<s0>T|<s1>F}}', '  free() executed in this block\\l|{<s0>T|<s1>F}}')
         colored_cfg_lines.append(line)
 
     # save output dot file
@@ -77,7 +96,7 @@ def main(jsonl_file, input_dot_file, output_dot_file):
 
 if __name__ == "__main__":
     if len(sys.argv) != 4:
-        print("Usage: python3 color_cfg.py <jsonl_file> <input_dot_file> <output_dot_file>")
+        print("Warning: should be [python3 color_cfg.py <jsonl_file> <input_dot_file> <output_dot_file>]")
         sys.exit(1)
     jsonl_file = sys.argv[1]
     input_dot_file = sys.argv[2]
