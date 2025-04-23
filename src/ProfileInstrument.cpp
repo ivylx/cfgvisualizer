@@ -9,12 +9,45 @@ const auto PASS_DESC = "Instrumentation for Profiling";
 static const char *PROF_CALL_TIME_FUNCTION_NAME = "__prof_call_time__";
 static const char *PROF_BB_TIME_FUNCTION_NAME = "__prof_bb_time__";
 static const char *PROF_MALLOC_FUNCTION_NAME = "__prof_malloc__";
+static const char *PROF_FREE_FUNCTION_NAME = "__prof_free__";
 
 // ideas:
 // - function call count (can be inferred from timestamps right?)
 // - memory usage: measure allocation overhead from calls to malloc - how to handle free?
 // - i/o time: special treatment of read, write, etc.?
 // - instruction-level count?
+
+void instrumentFree(Module *M, CallInst *Free, int Line, int Col) {
+  // setup
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  if (Free->getNextNode()) { // insert call right after free
+    Builder.SetInsertPoint(Free->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Free->getParent()->getTerminator());
+  }
+  Function *ProfFree = M->getFunction(PROF_FREE_FUNCTION_NAME);
+  
+  // get types required for args to hook
+  auto Int32Type = Type::getInt32Ty(Ctx);
+  
+  // convert line and col to llvm values
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal = ConstantInt::get(Int32Type, Col);
+
+  // get caller name (both function and basic block)
+  BasicBlock *BB = Free->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon"); // TODO: sometimes leads to duplicate global vars
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // get the address
+  Value *AddrVal = Free->getArgOperand(0); // i8*
+
+  // instrument
+  Builder.CreateCall(ProfFree, {LineVal, ColVal, FcnName, BBName, AddrVal});
+
+}
 
 void instrumentMalloc(Module *M, CallInst *Malloc, int Line, int Col) {
   // setup
@@ -121,6 +154,7 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   M->getOrInsertFunction(PROF_CALL_TIME_FUNCTION_NAME, VoidType, Int32Type, Int32Type, BoolType);
   M->getOrInsertFunction(PROF_BB_TIME_FUNCTION_NAME, VoidType, Int8PtrType, Int8PtrType, BoolType);
   M->getOrInsertFunction(PROF_MALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType);
+  M->getOrInsertFunction(PROF_FREE_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType);
   
   // iterate over all basic blocks and instructions
   for (BasicBlock &BB : F) {
@@ -143,6 +177,8 @@ bool ProfileInstrument::runOnFunction(Function &F) {
         if (Function *calledFunc = CI->getCalledFunction()) {
           if (calledFunc->getName() == "malloc") {
             instrumentMalloc(M, CI, Line, Col);
+          } else if (calledFunc->getName() == "free") {
+            instrumentFree(M, CI, Line, Col);
           }
         } else if (CI->getType()->isIntegerTy(32)) {
           // for debugging
