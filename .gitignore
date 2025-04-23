@@ -1,3 +1,8 @@
+out
+node_modules
+.vscode-test/
+*.vsix
+
 # mac-specific
 .DS_Store
 
