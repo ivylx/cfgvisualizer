@@ -12,6 +12,7 @@ static const char *PROF_MALLOC_FUNCTION_NAME = "__prof_malloc__";
 static const char *PROF_CALLOC_FUNCTION_NAME = "__prof_calloc__";
 static const char *PROF_REALLOC_FUNCTION_NAME = "__prof_realloc__";
 static const char *PROF_FREE_FUNCTION_NAME = "__prof_free__";
+static const char *PROF_STRDUP_FUNCTION_NAME = "__prof_strdup__";
 
 // ideas:
 // - function call count (can be inferred from timestamps right?)
@@ -155,6 +156,43 @@ void instrumentRealloc(Module *M, CallInst *Realloc, int Line, int Col) {
   });
 }
 
+void instrumentStrdup(Module *M, CallInst *StrdupCall, int Line, int Col) {
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+
+  // Insert after the strdup call
+  if (StrdupCall->getNextNode()) {
+    Builder.SetInsertPoint(StrdupCall->getNextNode());
+  } else {
+    Builder.SetInsertPoint(StrdupCall->getParent()->getTerminator());
+  }
+
+  // Fetch the profiling hook
+  Function *ProfStrdup = M->getFunction(PROF_STRDUP_FUNCTION_NAME);
+
+  // Basic types
+  auto Int32Type = Type::getInt32Ty(Ctx);
+
+  // Constant ints for line and column
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal = ConstantInt::get(Int32Type, Col);
+
+  // Get names
+  BasicBlock *BB = StrdupCall->getParent();
+  Function *F = BB->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // `strdup` argument is the original string (char*)
+  Value *OldStr = StrdupCall->getArgOperand(0); // char*
+
+  // `strdup` returns the new allocated pointer
+  Value *NewStr = StrdupCall; // char*
+
+  // Instrument
+  Builder.CreateCall(ProfStrdup, {LineVal, ColVal, FcnName, BBName, OldStr, NewStr});
+}
+
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   // setup
   auto &Context = M->getContext();
@@ -230,6 +268,7 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   M->getOrInsertFunction(PROF_CALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, SizeTType, Int8PtrType);
   M->getOrInsertFunction(PROF_REALLOC_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType, Int8PtrType);
   M->getOrInsertFunction(PROF_FREE_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType);
+  M->getOrInsertFunction(PROF_STRDUP_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType, Int8PtrType);
   
   // iterate over all basic blocks and instructions
   for (BasicBlock &BB : F) {
@@ -259,6 +298,8 @@ bool ProfileInstrument::runOnFunction(Function &F) {
             instrumentRealloc(M, CI, Line, Col);
           } else if (fnName == "free") {
             instrumentFree(M, CI, Line, Col);
+          } else if (fnName == "strdup") {
+            instrumentStrdup(M, CI, Line, Col);
           }
         } else if (CI->getType()->isIntegerTy(32)) {
           // for debugging

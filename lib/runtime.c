@@ -127,3 +127,14 @@ void __prof_free__(int line, int col, const char* fcn_name, const char* bb_name,
       line, col, fcn_name, bb_name, addr);
   fclose(f);
 };
+
+void __prof_strdup__(int line, int col, const char* fcn_name, const char* bb_name, const char* old_str, const char* new_str) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"strdup\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, strlen(old_str) + 1, new_str);
+  fclose(f);
+}
