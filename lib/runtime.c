@@ -150,3 +150,30 @@ void __prof_strndup__(int line, int col, const char* fcn_name, const char* bb_na
 
   fclose(f);
 }
+
+void __prof_asprintf__(int line, int col, const char* fcn_name, const char* bb_name, char* result_ptr) {
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+
+  size_t size = result_ptr ? strlen(result_ptr) : 0;
+  fprintf(
+      f,
+      "{\"kind\": \"asprintf\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, size, result_ptr);
+  fclose(f);
+}
+
+void __prof_getline__(int line, int col, const char* fcn_name, const char* bb_name, char* old_ptr, char* new_ptr, size_t n) {
+  // getline only allocates memory when provided pointer is NULL
+  if (old_ptr != NULL && old_ptr == new_ptr) return;
+
+  char logfile[STR_MAX_SIZE];
+  get_logfile(logfile, sizeof(logfile), ".prof.jsonl");
+  FILE *f = fopen(logfile, "a");
+  fprintf(
+      f,
+      "{\"kind\": \"getline\", \"line\": %d, \"col\": %d, \"parent_function\": \"%s\", \"parent_bb\": \"%s\", \"size\": %zu, \"old_address\": \"%p\", \"new_address\": \"%p\"}\n",
+      line, col, fcn_name, bb_name, n, old_ptr, new_ptr);
+  fclose(f);
+}
