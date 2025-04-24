@@ -1,30 +1,24 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-
 int main() {
-    char input[256];
-    if (fgets(input, sizeof(input), stdin) == NULL) {
-        printf("Error: Invalid input.");
+    int *arr; // Pointer to hold the base address of allocated memory
+    int n = 5;
+    // Allocate memory for n integers using malloc
+    arr = (int*)malloc(n * sizeof(int));
+    // Check if the memory allocation was successful
+    if (arr == NULL) {
+        printf("Memory allocation failed!\n");
         return 1;
     }
-
-    size_t len = strlen(input);
-
-    // Allocate memory based on length of input
-    char *copy = (char *)malloc(len + 1); // +1 for null terminator
-    if (!copy) {
-        printf("Error allocating memory");
-        return 1;
+    // Initialize the allocated memory with some values
+    for (int i = 0; i < n; i++) {
+        arr[i] = i + 1; // Assign values 1, 2, 3, 4, 5 to the array
     }
-
-    memcpy(copy, input, len + 1);
-
-    // Do something trivial with the allocated data (to avoid optimization)
-    if (copy[0] == 'x') {
-        copy[0] = 'y';
+    // Print the values
+    for (int i = 0; i < n; i++) {
+        printf("%d ", arr[i]);
     }
-
-    free(copy);
+    // Free the allocated memory
+    free(arr);
     return 0;
 }
