@@ -37,7 +37,7 @@ all: ${TARGETS}
 		colored=$${f%.cfg.dot}.colored_cfg.dot; \
 		png=$${f%.cfg.dot}.colored_cfg.png; \
 		if [ -f $$jsonl ] && [ -f $$f ]; then \
-			python3 color_cfg.py $$jsonl $$f $$colored; \
+			python3 ../src/color_cfg.py $$jsonl $$f $$colored; \
 	#		dot -Tpng $$colored -o $$png; \
 		else \
 			echo "Warning: missing profiling JSONL or CFG dot for $$f"; \
@@ -45,7 +45,7 @@ all: ${TARGETS}
 	done
 
 	# Merging all colored CFGs into a single graph and generating PNG ...
-	@python3 merge_dot_files.py $@
+	@python3 ../src/merge_dot_files.py $@
 	@dot -Tpng $@.colored_cfg.dot -o $@.colored_cfg.png
 
 fuzz-%: %
