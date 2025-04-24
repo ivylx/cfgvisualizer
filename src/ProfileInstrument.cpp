@@ -14,6 +14,8 @@ static const char *PROF_REALLOC_FUNCTION_NAME = "__prof_realloc__";
 static const char *PROF_FREE_FUNCTION_NAME = "__prof_free__";
 static const char *PROF_STRDUP_FUNCTION_NAME = "__prof_strdup__";
 static const char *PROF_STRNDUP_FUNCTION_NAME = "__prof_strndup__";
+static const char *PROF_ASPRINTF_FUNCTION_NAME = "__prof_asprintf__";
+static const char *PROF_GETLINE_FUNCTION_NAME = "__prof_getline__";
 
 // ideas:
 // - function call count (can be inferred from timestamps right?)
@@ -225,6 +227,68 @@ void instrumentStrndup(Module *M, CallInst *StrndupCall, int Line, int Col) {
   Builder.CreateCall(ProfStrndup, {LineVal, ColVal, FcnName, BBName, OldStr, NVal, NewStr});
 }
 
+void instrumentAsprintf(Module *M, CallInst *Asprintf, int Line, int Col) {
+  auto &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  if (Asprintf->getNextNode()) {
+    Builder.SetInsertPoint(Asprintf->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Asprintf->getParent()->getTerminator());
+  }
+
+  Function *ProfAsprintf = M->getFunction(PROF_ASPRINTF_FUNCTION_NAME);
+  auto Int32Type = Type::getInt32Ty(Ctx);
+
+  Value *LineVal = ConstantInt::get(Int32Type, Line);
+  Value *ColVal = ConstantInt::get(Int32Type, Col);
+
+  BasicBlock *BB = Asprintf->getParent();
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
+  Function *F = BB->getParent();
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+
+  // Get format string (arg index 1 for `asprintf(char **out, const char *fmt, ...)`)
+  Value *FmtStr = Asprintf->getArgOperand(1);
+
+  // Load resulting string pointer from first argument (char **)
+  Value *OutPtr = Asprintf->getArgOperand(0); // char**
+  Value *ResultPtr = Builder.CreateLoad(Type::getInt8PtrTy(Ctx), OutPtr); // char*
+
+  Builder.CreateCall(ProfAsprintf, {LineVal, ColVal, FcnName, BBName, ResultPtr});
+}
+
+void instrumentGetline(Module *M, CallInst *Call, int Line, int Col) {
+  LLVMContext &Ctx = M->getContext();
+  IRBuilder<> Builder(Ctx);
+  BasicBlock *BB = Call->getParent();
+  Function *F = BB->getParent();
+
+  // Insert a Load Inst BEFORE getline to get the value of line ptr before call
+  Builder.SetInsertPoint(Call);
+  Value *LinePtrPtr = Call->getArgOperand(0); // i8**
+  Value *OldLinePtr = Builder.CreateLoad(Type::getInt8PtrTy(Ctx), LinePtrPtr); // *lineptr
+
+  // Now insert call after getline
+  if (Call->getNextNode()) {
+    Builder.SetInsertPoint(Call->getNextNode());
+  } else {
+    Builder.SetInsertPoint(Call->getParent()->getTerminator());
+  }
+
+  // types for function args
+  Type *SizeTType = M->getDataLayout().getIntPtrType(Ctx); // size_t type (portable between 32 and 64 bit systems)
+
+  Value *LineVal = ConstantInt::get(Type::getInt32Ty(Ctx), Line);
+  Value *ColVal = ConstantInt::get(Type::getInt32Ty(Ctx), Col);
+  Value *FcnName = Builder.CreateGlobalStringPtr(F->hasName() ? F->getName() : "anon");
+  Value *BBName = Builder.CreateGlobalStringPtr(BB->hasName() ? BB->getName() : "anon");
+
+  Function *ProfGetline = M->getFunction(PROF_GETLINE_FUNCTION_NAME);
+  Value *NewLinePtr = Builder.CreateLoad(Type::getInt8PtrTy(Ctx), LinePtrPtr); // need to load line ptr again since it's been updated
+  Value *NVal = Builder.CreateLoad(SizeTType, Call->getArgOperand(1)); // size_t n - this is how much space is allocated
+  Builder.CreateCall(ProfGetline, {LineVal, ColVal, FcnName, BBName, OldLinePtr, NewLinePtr, NVal});
+}
+
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   // setup
   auto &Context = M->getContext();
@@ -302,6 +366,8 @@ bool ProfileInstrument::runOnFunction(Function &F) {
   M->getOrInsertFunction(PROF_FREE_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType);
   M->getOrInsertFunction(PROF_STRDUP_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType, Int8PtrType);
   M->getOrInsertFunction(PROF_STRNDUP_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType, SizeTType, Int8PtrType);
+  M->getOrInsertFunction(PROF_ASPRINTF_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType);
+  M->getOrInsertFunction(PROF_GETLINE_FUNCTION_NAME, VoidType, Int32Type, Int32Type, Int8PtrType, Int8PtrType, Int8PtrType, Int8PtrType, SizeTType);
   
   // iterate over all basic blocks and instructions
   for (BasicBlock &BB : F) {
@@ -321,7 +387,8 @@ bool ProfileInstrument::runOnFunction(Function &F) {
 
       // instrument function calls
       if (auto *CI = dyn_cast<CallInst>(&Inst)) {
-        if (Function *calledFunc = CI->getCalledFunction()) {
+        Value *calledVal = CI->getCalledOperand();
+        if (Function *calledFunc = dyn_cast<Function>(calledVal->stripPointerCasts())) {
           StringRef fnName = calledFunc->getName();
           if (fnName == "malloc") {
             instrumentMalloc(M, CI, Line, Col);
@@ -335,6 +402,10 @@ bool ProfileInstrument::runOnFunction(Function &F) {
             instrumentStrdup(M, CI, Line, Col);
           } else if (fnName == "strndup") {
             instrumentStrndup(M, CI, Line, Col);
+          } else if (fnName == "asprintf") {
+            instrumentAsprintf(M, CI, Line, Col);
+          } else if (fnName == "getline") {
+            instrumentGetline(M, CI, Line, Col);
           }
         } else if (CI->getType()->isIntegerTy(32)) {
           // for debugging
