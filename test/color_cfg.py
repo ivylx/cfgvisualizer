@@ -10,8 +10,10 @@ def main(jsonl_file, input_dot_file, output_dot_file):
     profiling_data = defaultdict(list)
     malloc_blocks = set()
     free_blocks = set()
-    malloc_event = False
-    free_event = False
+    calloc_blocks = set()
+    realloc_blocks = set()
+    strdup_blocks = set()
+    mem_event = False
 
     with open(jsonl_file, 'r') as f:
         for line in f:
@@ -34,15 +36,33 @@ def main(jsonl_file, input_dot_file, output_dot_file):
             # parse for malloc events
             elif event['kind'] == 'malloc':
                 malloc_blocks.add((event['parent_function'], event['parent_bb']))
-                malloc_event = True
+                mem_event = True
                 # for debugging
                 # print("malloc added")
             # parse for free events
             elif event['kind'] == 'free':
                 free_blocks.add((event['parent_function'], event['parent_bb']))
-                free_event = True
+                mem_event = True
                 # for debugging
                 # print("free added")
+            # parse for calloc events
+            elif event['kind'] == 'calloc':
+                calloc_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                # print("calloc added")
+            # parse for realloc events
+            elif event['kind'] == 'realloc':
+                realloc_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                # print("realloc added")
+            # parse for strdup events
+            elif event['kind'] == 'strdup':
+                strdup_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                # print("strdup added")
 
     # get average of duratons in case a basic block runs multiple times - not just once
     avg_times = {}
@@ -83,7 +103,7 @@ def main(jsonl_file, input_dot_file, output_dot_file):
             mem_color = "#d3d3d3"
 
             # only for memory_usage cfg
-            if malloc_event or free_event:
+            if mem_event:
                 for (func, block) in malloc_blocks:
                     if block == bb_name:
                         # pink
@@ -91,21 +111,33 @@ def main(jsonl_file, input_dot_file, output_dot_file):
                 for (func, block) in free_blocks:
                     if block == bb_name:
                         # purple
-                        mem_color = "#DDA0DD"     
+                        mem_color = "#DDA0DD" 
+                for (func, block) in calloc_blocks:
+                    if block == bb_name:
+                        # yellow
+                        mem_color = "#FFD700"
+                for (func, block) in realloc_blocks:
+                    if block == bb_name:
+                        # green
+                        mem_color = "#32CD32"
+                for (func, block) in strdup_blocks:
+                    if block == bb_name:
+                        # orange
+                        mem_color = "#FFA500"                                                              
                 mem_line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{mem_color}",')
       
 
             line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{color}",')
 
         colored_cfg_lines.append(line)
-        if malloc_event:
+        if mem_event:
             memory_colored_cfg_lines.append(mem_line if mem_line else line)
 
     # save output dot file
     with open(output_dot_file, 'w') as f:
         f.writelines(colored_cfg_lines)
     
-    if malloc_event or free_event:
+    if mem_event:
         output_dot_file = re.sub(r'^(.*?)(\.\w+\.colored_cfg\.dot)$', r'\1.mem_out\2', output_dot_file)
         # for debugging
         # print("new output file name for malloc/free: ", output_dot_file)
