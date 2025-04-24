@@ -7,6 +7,9 @@ def merge_dot_files(source_name):
     # collect matching dot files with the same source_name
     dot_files = sorted(glob.glob(f"{source_name}.*.colored_cfg.dot"))
 
+    # used to see which legend to publish
+    memory_executed = False
+
     if not dot_files:
         print(f"Error: no dot files found with {source_name}")
         sys.exit(1)
@@ -27,7 +30,8 @@ def merge_dot_files(source_name):
         display_label = func_label
         if 'mem_out' in func_label:
             func_label = f"memory_{func_label.replace('mem_out.', '')}"
-            display_label = f"{func_label.replace('memory_', '')} (malloc or free executed)"
+            display_label = f"{func_label.replace('memory_', '')} (memory function calls)"
+            memory_executed = True
 
         # for debugging
         # print("function label: ", func_label)
@@ -56,6 +60,55 @@ def merge_dot_files(source_name):
 
         merged_lines.append("\t}\n")
 
+    # add legend at the end of the DOT graph according to what CFGs it has
+    if memory_executed:
+        legend_block = '''
+        subgraph cluster_legend {
+            label="Legend";
+            color=black;
+            fontsize=12;
+            legend [shape=none, margin=0, label=<
+                <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+                    <TR><TD BGCOLOR="#d3d3d3">not executed</TD></TR>
+                    <TR><TD BGCOLOR="#b40426">longer execution time </TD></TR>
+                    <TR><TD BGCOLOR="#da2d29"></TD></TR>
+                    <TR><TD BGCOLOR="#e74834"></TD></TR>
+                    <TR><TD BGCOLOR="#ef6240"></TD></TR>              
+                    <TR><TD BGCOLOR="#a3bee9"></TD></TR>
+                    <TR><TD BGCOLOR="#7fa2e1"></TD></TR>
+                    <TR><TD BGCOLOR="#577dd3"></TD></TR>
+                    <TR><TD BGCOLOR="#3b4cc0">shorter execution time </TD></TR>
+                    <TR><TD BGCOLOR="#FFC0CB">malloc executed</TD></TR>
+                    <TR><TD BGCOLOR="#DDA0DD">free executed</TD></TR>
+                    <TR><TD BGCOLOR="#FFD700">calloc executed</TD></TR>
+                    <TR><TD BGCOLOR="#32CD32">realloc executed</TD></TR>
+                    <TR><TD BGCOLOR="#FFA500">strdup executed</TD></TR>                                   
+                </TABLE>
+            >];
+        }
+        '''
+    else:
+        legend_block = '''
+        subgraph cluster_legend {
+            label="Legend";
+            color=black;
+            fontsize=12;
+            legend [shape=none, margin=0, label=<
+                <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+                    <TR><TD BGCOLOR="#d3d3d3">not executed</TD></TR>
+                    <TR><TD BGCOLOR="#b40426">longer execution time </TD></TR>
+                    <TR><TD BGCOLOR="#da2d29"></TD></TR>
+                    <TR><TD BGCOLOR="#e74834"></TD></TR>
+                    <TR><TD BGCOLOR="#ef6240"></TD></TR>              
+                    <TR><TD BGCOLOR="#a3bee9"></TD></TR>
+                    <TR><TD BGCOLOR="#7fa2e1"></TD></TR>
+                    <TR><TD BGCOLOR="#577dd3"></TD></TR>
+                    <TR><TD BGCOLOR="#3b4cc0">shorter execution time </TD></TR>
+                </TABLE>
+            >];
+        }
+        '''
+    merged_lines.append(legend_block)
     merged_lines.append("}\n")
 
     output_file = f"{source_name}.colored_cfg.dot"
