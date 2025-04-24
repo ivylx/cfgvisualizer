@@ -30,7 +30,7 @@ function activate(context) {
             vscode.window.showInformationMessage('You cancelled the input.');
           }
         const panel = vscode.window.createWebviewPanel("Control Flow Diagram", "Control Flow Diagram: control_flow_visualizer.py", vscode.ViewColumn.Two, {});
-        panel.webview.html = `<img src='${panel.webview.asWebviewUri(vscode.Uri.file(`/CIS547-Project/test/${input}.colored_cfg.png`))}' alt='Control Flow Diagram' />`;
+        panel.webview.html = `<img src='${panel.webview.asWebviewUri(vscode.Uri.file(`/CIS547-Project/test/${input}.colored_cfg.png`))}'>`;
     });
     context.subscriptions.push(disposable);
     context.subscriptions.push(visualizeOpenFile);

@@ -12,10 +12,12 @@
 
 ## Get up and running straight away
 
+* Install npm in VSCode before running the program.
 * Press `F5` to open a new window with this extension loaded.
 * Run your command from the command palette by pressing (`Ctrl+Shift+P` or `Cmd+Shift+P` on Mac).
 * Select "Visualize Control Flow: Visualize Open File" in the command palette.
 * Enter your file name in the dialogue box popped out to generate control flow graph of your code and press ENTER.
+* Ex. if you file is "test2.c", enter "test2" in the dialogue box. DO NOT include ".c" at the end.
 * Set breakpoints in your code inside `src/extension.ts` to debug this extension.
 * Find output from this extension in the debug console.
 
