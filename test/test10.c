@@ -1,28 +1,46 @@
 #include <stdio.h>
 #include <stdlib.h>
+
 int main() {
-    int *arr;
-    int n = 5;
+    int num_elements = 5;
 
-    // Allocate memory for n integers
-    arr = (int*)malloc(n * sizeof(int));
+    // === Test calloc ===
+    int *arr = (int *)calloc(num_elements, sizeof(int));
 
-    // Check if memory allocation was successful
     if (arr == NULL) {
-        printf("Memory allocation failed!\n");
+        fprintf(stderr, "calloc failed\n");
         return 1;
     }
 
-    // Use the allocated memory (e.g., initialize it)
-    for (int i = 0; i < n; i++) {
-        arr[i] = i + 1;
+    for (int i = 0; i < num_elements; i++) {
+        arr[i] = i * 10;
     }
 
-    // Free the allocated memory
-    free(arr);
+    for (int i = 0; i < num_elements; i++) {
+        printf("calloc arr[%d] = %d\n", i, arr[i]);
+    }
 
-    // Now arr is a dangling pointer; we should set it to NULL
-    arr = NULL;
+    // === Test realloc ===
+    int new_num_elements = 10;
+    int *realloc_arr = (int *)realloc(arr, new_num_elements * sizeof(int));
 
+    if (realloc_arr == NULL) {
+        fprintf(stderr, "realloc failed\n");
+        free(arr); // cleanup original array
+        return 1;
+    }
+
+    // Initialize the new part of the array
+    for (int i = num_elements; i < new_num_elements; i++) {
+        realloc_arr[i] = i * 10;
+    }
+
+    // Print all values to use the memory
+    for (int i = 0; i < new_num_elements; i++) {
+        printf("realloc arr[%d] = %d\n", i, realloc_arr[i]);
+    }
+
+    // Final cleanup
+    free(realloc_arr);
     return 0;
 }
