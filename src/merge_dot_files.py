@@ -3,9 +3,11 @@ import glob
 import os
 import re
 
-def merge_dot_files(source_name):
+def merge_dot_files(source_name, time_or_mem):
+    suf = "_time" if time_or_mem == "time" else "_mem"
+
     # collect matching dot files with the same source_name
-    dot_files = sorted(glob.glob(f"{source_name}.*.colored_cfg.dot"))
+    dot_files = sorted(glob.glob(f"{source_name}.*.colored_cfg{suf}.dot"))
 
     # used to see which legend to publish
     memory_executed = False
@@ -24,7 +26,7 @@ def merge_dot_files(source_name):
             lines = f.readlines()
 
         # get function name 
-        match = re.match(rf"{re.escape(source_name)}\.(.*?)\.colored_cfg\.dot", os.path.basename(dot_file))
+        match = re.match(rf"{re.escape(source_name)}\.(.*?)\.colored_cfg{suf}\.dot", os.path.basename(dot_file))
         func_label = match.group(1) if match else "unknown"
 
         display_label = func_label
@@ -114,16 +116,20 @@ def merge_dot_files(source_name):
     merged_lines.append(legend_block)
     merged_lines.append("}\n")
 
-    output_file = f"{source_name}.colored_cfg.dot"
+    output_file = f"{source_name}.colored_cfg{suf}.dot"
     with open(output_file, 'w') as f:
         f.writelines(merged_lines)
 
     return output_file
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Warning: should be [python3 merge_dot_files.py <source_name>]")
+    if len(sys.argv) != 3:
+        print("Error: should be [python3 merge_dot_files.py <source_name> <time_or_memory>]")
         sys.exit(1)
 
     source_name = sys.argv[1]
-    merge_dot_files(source_name)
+    time_or_mem = sys.argv[2]
+    if time_or_mem not in ['time', 'memory', 'mem']:
+        print("Error: Second argument should be either \"time\" or \"memory\"")
+
+    merge_dot_files(source_name, time_or_mem)

@@ -35,14 +35,13 @@ def infer_max_usage(jsonl_file: str) -> dict:
 
                 # update cur_mem and locations
                 mem_bb_locations[event['new_address']] = bb
+                del cur_mem[event['old_address']] # delete first in case its the same address
                 cur_mem[event['new_address']] = event['size']
-                del cur_mem[event['old_address']]
             elif event['kind'] == 'free':
                 del cur_mem[event['address']]
             elif event['kind'] == 'getline':
                 max_usage[bb] += event['size']
 
-                cur_mem[event['new_address']] = event['size']
                 mem_bb_locations[event['new_address']] = bb
 
                 if event['old_address'] != "(nil)":  # then this is like a realloc
@@ -50,6 +49,9 @@ def infer_max_usage(jsonl_file: str) -> dict:
                         max_usage[bb] -= cur_mem[event['old_address']]
 
                     del cur_mem[event['old_address']]
+                
+                # must do this after in case old_adress is the same
+                cur_mem[event['new_address']] = event['size']
     
     return max_usage
 
@@ -58,18 +60,21 @@ def get_bb_colors(max_usage: dict) -> dict:
     Transforms the given max usage dictionary into a dictionary of colors for each
     basic block (basic block -> hex color)
     '''
-    # normalize memory usage
-    all_usage = list(max_usage.values())
-    minval = min(all_usage)
-    maxval = max(all_usage)
-    norm = colors.Normalize(vmin=minval, vmax=maxval)
-    cmap = cm.get_cmap('coolwarm')
-
-    # map colors to bb
+    # initialize return val
     bb_colors = {}
-    for bb, usage in max_usage.items():
-        hex_color = cmap(norm(usage))
-        bb_colors[bb] = colors.to_hex(hex_color)
+
+    # normalize memory usage
+    if max_usage:
+        all_usage = list(max_usage.values())
+        minval = min(all_usage)
+        maxval = max(all_usage)
+        norm = colors.Normalize(vmin=minval, vmax=maxval)
+        cmap = cm.get_cmap('coolwarm')
+
+        # map colors to bb
+        for bb, usage in max_usage.items():
+            hex_color = cmap(norm(usage))
+            bb_colors[bb] = colors.to_hex(hex_color)
     
     return bb_colors
 
