@@ -13,6 +13,9 @@ def main(jsonl_file, input_dot_file, output_dot_file):
     calloc_blocks = set()
     realloc_blocks = set()
     strdup_blocks = set()
+    strndup_blocks = set()
+    asprintf_blocks = set()
+    getline_blocks = set()
     mem_event = False
 
     with open(jsonl_file, 'r') as f:
@@ -63,6 +66,23 @@ def main(jsonl_file, input_dot_file, output_dot_file):
                 mem_event = True
                 # for debugging
                 # print("strdup added")
+            elif event['kind'] == 'strndup':
+                strdup_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                print("strndup added")
+            # parse for asprintf events
+            elif event['kind'] == 'asprintf':
+                asprintf_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                print("asprintf added")
+            # parse for getline events
+            elif event['kind'] == 'getline':
+                getline_blocks.add((event['parent_function'], event['parent_bb']))
+                mem_event = True
+                # for debugging
+                print("getline added")                
 
     # get average of duratons in case a basic block runs multiple times - not just once
     avg_times = {}
@@ -123,7 +143,19 @@ def main(jsonl_file, input_dot_file, output_dot_file):
                 for (func, block) in strdup_blocks:
                     if block == bb_name:
                         # orange
-                        mem_color = "#FFA500"                                                              
+                        mem_color = "#FFA500"
+                for (func, block) in strndup_blocks:
+                    if block == bb_name:
+                        # peach
+                        mem_color = "#FF8C69"
+                for (func, block) in asprintf_blocks:
+                    if block == bb_name:
+                        # teal
+                        mem_color = "#26a69a"
+                for (func, block) in getline_blocks:
+                    if block == bb_name:
+                        # lavender indigo
+                        mem_color = "#9457eb"                                                                                         
                 mem_line = line.replace('[shape=record,', f'[shape=record, style=filled, fillcolor="{mem_color}",')
       
 

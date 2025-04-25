@@ -18,13 +18,8 @@
   "contributes": {
     "commands": [
       {
-        "command": "visualize-control-flow.helloWorld",
-        "title": "Hello World Test",
-        "category": "Learning"
-      },
-      {
-        "command": "visualize-control-flow.visualizeOpenFile",
-        "title": "Visualize Open File",
+        "command": "visualize-control-flow.runAndVisualizeOpenFile",
+        "title": "Run and Visualize Open File",
         "category": "Visualize Control Flow"
       }
     ]
