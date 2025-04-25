@@ -1,5 +1,5 @@
 # CIS547-Project
-# Visualize Control Flow Plugin
+# Profiling Visualization
 
 ## What's in the folder
 
@@ -12,17 +12,10 @@
 
 ## Get up and running straight away
 
-* Install npm in VSCode before running the program.
-* Make sure this file /CIS547-Project/node_modules/@types/vscode/index.d.ts is open in windows to avoid problems.
-* Press `F5` to open a new window with this extension loaded.
-* Run your command from the command palette by pressing (`Ctrl+Shift+P` or `Cmd+Shift+P` on Mac).
+* Open our project code in a Dev Container in VSCode.
+* From the terminal, run `npm i` to install all the required node packages.
+* Press `F5` to open a new window with this extension loaded. If that doesn't work, go to the Debug tab and click the "Run Extension" option from the dropdown and then click the green arrow.
+* Once in the Extension Host window, open a test C file from `/[project-root]/test`.
+* Open the command palette by pressing (`Ctrl+Shift+P` or `Cmd+Shift+P` on Mac).
 * Select "Visualize Control Flow: Visualize Open File" in the command palette.
-* Enter your file name in the dialogue box popped out to generate control flow graph of your code and press ENTER.
-* Ex. if you file is "test2.c", enter "test2" in the dialogue box. DO NOT include ".c" at the end.
-* Set breakpoints in your code inside `src/extension.ts` to debug this extension.
-* Find output from this extension in the debug console.
-
-## Make changes
-
-* You can relaunch the extension from the debug toolbar after changing code in `src/extension.ts`.
-* You can also reload (`Ctrl+R` or `Cmd+R` on Mac) the VS Code window with your extension to load your changes.
+* You will then see the corresponding control flow graph.
