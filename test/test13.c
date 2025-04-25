@@ -1,5 +1,6 @@
 #include <stdio.h>
-#include<stdlib.h>
+#include <stdlib.h>
+#include <string.h>
 
 
 int main()
@@ -19,7 +20,7 @@ int main()
         exit(1);
     }
     strcpy(buffer,s1);
-    printf("The buffer is: %s(%d)\n",buffer,strlen(buffer));
+    printf("The buffer is: %s(%lu)\n",buffer,strlen(buffer));
 
 
     char *s2 = "4 5 6 7 8 9";
@@ -34,7 +35,7 @@ int main()
     }
     strcat(buffer,s2);
 
-    printf("The buffer is: %s(%d)\n",buffer,strlen(buffer));
+    printf("The buffer is: %s(%lu)\n",buffer,strlen(buffer));
 
     free(buffer);
  }
