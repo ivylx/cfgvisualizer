@@ -82,7 +82,10 @@ def merge_dot_files(source_name):
                     <TR><TD BGCOLOR="#DDA0DD">free executed</TD></TR>
                     <TR><TD BGCOLOR="#FFD700">calloc executed</TD></TR>
                     <TR><TD BGCOLOR="#32CD32">realloc executed</TD></TR>
-                    <TR><TD BGCOLOR="#FFA500">strdup executed</TD></TR>                                   
+                    <TR><TD BGCOLOR="#FFA500">strdup executed</TD></TR>
+                    <TR><TD BGCOLOR="#FF8C69">strndup executed</TD></TR>
+                    <TR><TD BGCOLOR="#26a69a">asprintf executed</TD></TR>
+                    <TR><TD BGCOLOR="#9457eb">getline executed</TD></TR>                                                             
                 </TABLE>
             >];
         }
