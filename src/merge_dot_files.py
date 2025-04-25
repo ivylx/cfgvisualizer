@@ -35,8 +35,8 @@ def merge_dot_files(source_name, time_or_mem):
             func_label = f"memory_{func_label.replace('mem_out.', '')}"
             display_label = f"{func_label.replace('memory_', '')} (memory function calls)"
             mem_time = True
-        if 'mem_time' in func_label:
-            func_label = f"memory_{func_label.replace('mem_time.', '')}"
+        if 'mem_use' in func_label:
+            func_label = f"memory_{func_label.replace('mem_use.', '')}"
             display_label = f"{func_label.replace('memory_', '')} (memory usage)"
             mem_use = True
 

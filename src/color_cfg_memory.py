@@ -112,7 +112,7 @@ def color_dot_file(bb_colors: dict, input_dot_file: str, output_dot_file: str) -
         colored_cfg_lines.append(line)
 
     # save output dot file
-    output_dot_file = re.sub(r'^(.*?)(\.\w+\.colored_cfg_memory\.dot)$', r'\1.mem_time\2', output_dot_file)
+    output_dot_file = re.sub(r'^(.*?)(\.\w+\.colored_cfg_mem\.dot)$', r'\1.mem_use\2', output_dot_file)
     with open(output_dot_file, 'w') as f:
         f.writelines(colored_cfg_lines)
 
