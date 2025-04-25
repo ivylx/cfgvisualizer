@@ -2,57 +2,57 @@
 // Import the module and reference it with the alias vscode in code below
 import * as vscode from "vscode";
 import { exec } from 'child_process';
+import * as path from "path";
 
 // Extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
-  // This line of code will only be executed once when your extension is activated
-  console.log(
-    'Congratulations, your extension "visualize-control-flow" is now active!'
-  );
-
-  // Implementation of the command with registerCommand, commandId parameters match the command field in package.json
-  let disposable = vscode.commands.registerCommand(
-    "visualize-control-flow.helloWorld",
-    () => {
-      // Display a message box to the user
-      vscode.window.showInformationMessage('Hello World from Visualize Control Flow!');
-    }
-  );
 
   let visualizeOpenFile = vscode.commands.registerCommand(
     "visualize-control-flow.visualizeOpenFile",
-    () => {
-      let visualizeOpenFile = vscode.commands.registerCommand("visualize-control-flow.visualizeOpenFile", async () => {
-        // Get file name from user input.
-        const input = await vscode.window.showInputBox({
-            prompt: 'Enter your file name',
-            ignoreFocusOut: true,
-          });
-      
-          if (input !== undefined) {
-            // run make file to generate the control flow diagram of input file.
-            const makeCommand = `make ${input}`;
-        
-            exec(makeCommand, { cwd: "/CIS547-Project/test" }, (error, stdout, stderr) => {
-            });
+    async () => {
+      const editor = vscode.window.activeTextEditor;
 
-            // Open source file of input in the editor.
-            vscode.window.showTextDocument(vscode.Uri.file(`/CIS547-Project/test/${input}.c`), { viewColumn: vscode.ViewColumn.One });
-          } else {
-            vscode.window.showInformationMessage('You cancelled the input.');
-          }
+      if (!editor) {
+        vscode.window.showErrorMessage("No active editor. Open a file first.");
+        return;
+      }
 
-        // Open the control flow diagram of input file in a new webview panel.
-        const panel = vscode.window.createWebviewPanel("Control Flow Diagram", "Control Flow Diagram: control_flow_visualizer.py", vscode.ViewColumn.Two, {});
-        panel.webview.html = `<img src='${panel.webview.asWebviewUri(vscode.Uri.file(`/CIS547-Project/test/${input}.colored_cfg.png`))}'>`;
-    });
+      const fileUri = editor.document.uri;
+      const filePath = fileUri.fsPath;
+      const fileName = path.parse(filePath).name; // name without extension
+      const folderName = path.dirname(filePath);  // folder containing the file
 
-  context.subscriptions.push(disposable);
+      // Run the make command in the folder
+      const makeCommand = `make ${fileName}`;
+      exec(makeCommand, { cwd: folderName }, (error, stdout, stderr) => {
+        if (error) {
+          vscode.window.showErrorMessage(`Make command failed: ${error.message}`);
+        }
+        if (stderr) {
+          console.error(stderr);
+        }
+      });
+
+      // Show the source file (optional, since it's already open)
+      vscode.window.showTextDocument(fileUri, { viewColumn: vscode.ViewColumn.One });
+
+      // Show the CFG image in a webview
+      const panel = vscode.window.createWebviewPanel(
+        "Control Flow Diagram",
+        `Control Flow Diagram: ${fileName}`,
+        vscode.ViewColumn.Two,
+        {}
+      );
+
+      const imageUri = vscode.Uri.file(path.join(folderName, `${fileName}.colored_cfg.png`));
+      panel.webview.html = `<img src='${panel.webview.asWebviewUri(imageUri)}'>`;
+    }
+  );
+
   context.subscriptions.push(visualizeOpenFile);
-  });
 }
 
 // this method is called when extension is deactivated
 export function deactivate() {
-	vscode.window.showInformationMessage('Sorry to see you go!');
+  vscode.window.showInformationMessage('Sorry to see you go!');
 }
