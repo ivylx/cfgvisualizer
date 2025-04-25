@@ -13,6 +13,7 @@
 ## Get up and running straight away
 
 * Install npm in VSCode before running the program.
+* Make sure this file /CIS547-Project/node_modules/@types/vscode/index.d.ts is open in windows to avoid problems.
 * Press `F5` to open a new window with this extension loaded.
 * Run your command from the command palette by pressing (`Ctrl+Shift+P` or `Cmd+Shift+P` on Mac).
 * Select "Visualize Control Flow: Visualize Open File" in the command palette.
