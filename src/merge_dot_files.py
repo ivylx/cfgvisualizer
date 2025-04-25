@@ -10,7 +10,8 @@ def merge_dot_files(source_name, time_or_mem):
     dot_files = sorted(glob.glob(f"{source_name}.*.colored_cfg{suf}.dot"))
 
     # used to see which legend to publish
-    memory_executed = False
+    mem_time = False
+    mem_use = False
 
     if not dot_files:
         print(f"Error: no dot files found with {source_name}")
@@ -33,7 +34,11 @@ def merge_dot_files(source_name, time_or_mem):
         if 'mem_out' in func_label:
             func_label = f"memory_{func_label.replace('mem_out.', '')}"
             display_label = f"{func_label.replace('memory_', '')} (memory function calls)"
-            memory_executed = True
+            mem_time = True
+        if 'mem_time' in func_label:
+            func_label = f"memory_{func_label.replace('mem_time.', '')}"
+            display_label = f"{func_label.replace('memory_', '')} (memory usage)"
+            mem_use = True
 
         # for debugging
         # print("function label: ", func_label)
@@ -63,7 +68,7 @@ def merge_dot_files(source_name, time_or_mem):
         merged_lines.append("\t}\n")
 
     # add legend at the end of the DOT graph according to what CFGs it has
-    if memory_executed:
+    if mem_time:
         legend_block = '''
         subgraph cluster_legend {
             label="Legend";
@@ -88,6 +93,27 @@ def merge_dot_files(source_name, time_or_mem):
                     <TR><TD BGCOLOR="#FF8C69">strndup executed</TD></TR>
                     <TR><TD BGCOLOR="#26a69a">asprintf executed</TD></TR>
                     <TR><TD BGCOLOR="#9457eb">getline executed</TD></TR>                                                             
+                </TABLE>
+            >];
+        }
+        '''
+    elif mem_use:
+        legend_block = '''
+        subgraph cluster_legend {
+            label="Legend";
+            color=black;
+            fontsize=12;
+            legend [shape=none, margin=0, label=<
+                <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+                    <TR><TD BGCOLOR="#d3d3d3">not executed</TD></TR>
+                    <TR><TD BGCOLOR="#b40426">higher max memory usage </TD></TR>
+                    <TR><TD BGCOLOR="#da2d29"></TD></TR>
+                    <TR><TD BGCOLOR="#e74834"></TD></TR>
+                    <TR><TD BGCOLOR="#ef6240"></TD></TR>              
+                    <TR><TD BGCOLOR="#a3bee9"></TD></TR>
+                    <TR><TD BGCOLOR="#7fa2e1"></TD></TR>
+                    <TR><TD BGCOLOR="#577dd3"></TD></TR>
+                    <TR><TD BGCOLOR="#3b4cc0">shorter max memory usage </TD></TR>
                 </TABLE>
             >];
         }
