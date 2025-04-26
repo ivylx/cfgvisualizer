@@ -2,8 +2,8 @@ import json
 import re
 import sys
 from collections import defaultdict
-import matplotlib.cm as cm
 import matplotlib.colors as colors
+import matplotlib
 
 def main(jsonl_file, input_dot_file, output_dot_file):
     basic_blocks = {}
@@ -70,19 +70,19 @@ def main(jsonl_file, input_dot_file, output_dot_file):
                 strdup_blocks.add((event['parent_function'], event['parent_bb']))
                 mem_event = True
                 # for debugging
-                print("strndup added")
+                # print("strndup added")
             # parse for asprintf events
             elif event['kind'] == 'asprintf':
                 asprintf_blocks.add((event['parent_function'], event['parent_bb']))
                 mem_event = True
                 # for debugging
-                print("asprintf added")
+                # print("asprintf added")
             # parse for getline events
             elif event['kind'] == 'getline':
                 getline_blocks.add((event['parent_function'], event['parent_bb']))
                 mem_event = True
                 # for debugging
-                print("getline added")                
+                # print("getline added")                
 
     # get average of duratons in case a basic block runs multiple times - not just once
     avg_times = {}
@@ -95,7 +95,7 @@ def main(jsonl_file, input_dot_file, output_dot_file):
         min_time = min(all_times)
         max_time = max(all_times)
         norm = colors.Normalize(vmin=min_time, vmax=max_time)
-        cmap = cm.get_cmap('coolwarm')  
+        cmap = matplotlib.colormaps['coolwarm']
 
     # map basic block names to color hex values
     bb_colors = {}

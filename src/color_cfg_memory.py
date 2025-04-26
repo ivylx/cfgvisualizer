@@ -2,9 +2,8 @@ import json
 import re
 import sys
 from collections import defaultdict
-import matplotlib.cm as cm
+import matplotlib
 import matplotlib.colors as colors
-
 
 def infer_max_usage(jsonl_file: str) -> dict:
     '''
@@ -21,7 +20,6 @@ def infer_max_usage(jsonl_file: str) -> dict:
             if 'parent_bb' not in event: # ignore lines that are not about allocation
                 continue
             
-            print(event)
             bb = (event['parent_function'], event['parent_bb'])
             if event['kind'] in ['malloc', 'calloc', 'strdup', 'strndup', 'asprintf']:
                 max_usage[bb] += event['size']
@@ -69,7 +67,7 @@ def get_bb_colors(max_usage: dict) -> dict:
         minval = min(all_usage)
         maxval = max(all_usage)
         norm = colors.Normalize(vmin=minval, vmax=maxval)
-        cmap = cm.get_cmap('coolwarm')
+        cmap = matplotlib.colormaps['coolwarm']
 
         # map colors to bb
         for bb, usage in max_usage.items():

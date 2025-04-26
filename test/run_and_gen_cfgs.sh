@@ -30,7 +30,11 @@ else
     exit 1
 fi
 
+# clear all previous jsonl files since our code just appends to them
+rm *.jsonl
+
 # Run the program with specified input
+echo "Running program with provided input..."
 eval "$INPUT_CMD" | ./"$PROGRAM" > /dev/null || echo "Error: Program exited."
 
 
@@ -60,3 +64,4 @@ python3 ../src/merge_dot_files.py "$PROGRAM" time
 python3 ../src/merge_dot_files.py "$PROGRAM" memory
 dot -Tpng "$PROGRAM.colored_cfg_time.dot" -o "$PROGRAM.colored_cfg_time.png"
 dot -Tpng "$PROGRAM.colored_cfg_mem.dot" -o "$PROGRAM.colored_cfg_mem.png"
+echo "Done!"
