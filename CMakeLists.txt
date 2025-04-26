@@ -13,16 +13,6 @@ link_directories(${LLVM_LIBRARY_DIRS})
 
 include_directories(${LLVM_INCLUDE_DIRS} reference)
 
-
-add_llvm_library(InstrumentPass MODULE
-  src/Instrument.cpp
-  )
-
-
-add_llvm_library(CBIInstrumentPass MODULE
-  src/CBIInstrument.cpp
-  )
-
 add_llvm_library(ProfileInstrumentPass MODULE
   src/ProfileInstrument.cpp
   )
