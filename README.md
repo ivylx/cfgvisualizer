@@ -1,21 +1,18 @@
-# CIS547-Project
-# Profiling Visualization
+# CIS547-Project - Profiling Visualization
 
-## What's in the folder
+## Project Structure
 
-* This folder contains all of the files necessary for our extension.
-* `package.json` - this is the manifest file in which you declare this extension and command.
-  * The sample plugin registers a command and defines its title and command name. With this information VS Code can show the command in the command palette. It doesn’t yet need to load the plugin.
-* `src/extension.ts` - this is the main file where you will provide the implementation of your command.
-  * The file exports one function, `activate`, which is called the very first time this extension is activated (in this case by executing the command). Inside the `activate` function we call `registerCommand`.
-  * We pass the function containing the implementation of the command as the second parameter to `registerCommand`.
+* src: contains all source code for our project which includes LLVM Pass code (ProfileInstrument.cpp), Python scripts for analyzing the logs and updating the DOT files, and the VSCode Extension code (extension.ts)
+* lib: contains the runtime library for the LLVM Pass
+* test: a suite of test programs
 
 ## Get up and running straight away
 
-* Open our project code in a Dev Container in VSCode.
+* Open our project code in a VSCode Dev Container.
 * From the terminal, run `npm i` to install all the required node packages.
-* Press `F5` to open a new window with this extension loaded. If that doesn't work, go to the Debug tab and click the "Run Extension" option from the dropdown and then click the green arrow.
+* Press `F5` to open a new window with this extension loaded. If that doesn't work, go to the VSCode Debug tab and click the "Run Extension" option from the dropdown and then click the green arrow.
 * Once in the Extension Host window, open a test C file from `/[project-root]/test`.
 * Open the command palette by pressing (`Ctrl+Shift+P` or `Cmd+Shift+P` on Mac).
-* Select "Visualize Control Flow: Visualize Open File" in the command palette.
-* You will then see the corresponding control flow graph.
+* Select "Visualize Control Flow: Run and Visualize Open File" in the command palette.
+* Follow the on-screen instruction to run the program with specified input.
+* You will then see two panels with colored versions of the Control Flow Graphs. One will be for memory usage and the other for run time. Redder blocks mean higher memory usage/longer run time, and bluer means the opposite.
