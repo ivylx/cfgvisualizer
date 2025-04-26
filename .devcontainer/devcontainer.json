@@ -47,7 +47,7 @@
 	// "forwardPorts": [],
 
 	// Use 'postCreateCommand' to run commands after the container is created.
-	"postCreateCommand": "curl -o /tmp/get-pip.py https://bootstrap.pypa.io/pip/get-pip.py && python3 /tmp/get-pip.py 2> /dev/null && pip3 install matplotlib && ln -sr /lab5/lib/fuzzer /usr/bin/fuzzer && apt-get update && apt-get install -y graphviz curl && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs; exit 0",
+	"postCreateCommand": "curl -o /tmp/get-pip.py https://bootstrap.pypa.io/pip/3.8/get-pip.py && python3 /tmp/get-pip.py 2> /dev/null && pip3 install matplotlib && ln -sr /lab5/lib/fuzzer /usr/bin/fuzzer && apt-get update && apt-get install -y graphviz curl && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs && npm i; exit 0",
 
 	// Comment out to connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root.
 	// "remoteUser": "vscode",
