@@ -13,7 +13,7 @@
 
 ## Get up and running straight away
 
-* Clone our repo and open in a VSCode Dev Container.
+* Clone our repo and open in a VSCode Dev Container to install required dependencies.
 * From the terminal, run `npm i` to install all the required node packages.
 * Press `F5` to open a new window with this extension loaded. If that doesn't work, go to the VSCode Debug tab and click the "Run Extension" option from the dropdown and then click the green arrow.
 * Once in the Extension Host window, open a test C file from `/[project-root]/test`.
