@@ -31,7 +31,7 @@ else
 fi
 
 # clear all previous jsonl files since our code just appends to them
-rm *.jsonl
+rm -f *.jsonl
 
 # Run the program with specified input
 echo "Running program with provided input..."
