@@ -10,7 +10,7 @@ def merge_dot_files(source_name, time_or_mem):
     dot_files = sorted(glob.glob(f"{source_name}.*.colored_cfg{suf}.dot"))
 
     # used to see which legend to publish
-    mem_time = False
+    # mem_time = False
     mem_use = False
 
     if not dot_files:
@@ -31,10 +31,10 @@ def merge_dot_files(source_name, time_or_mem):
         func_label = match.group(1) if match else "unknown"
 
         display_label = func_label
-        if 'mem_out' in func_label:
-            func_label = f"memory_{func_label.replace('mem_out.', '')}"
-            display_label = f"{func_label.replace('memory_', '')} (memory function calls)"
-            mem_time = True
+        # if 'mem_out' in func_label:
+        #     func_label = f"memory_{func_label.replace('mem_out.', '')}"
+        #     display_label = f"{func_label.replace('memory_', '')} (memory function calls)"
+        #     mem_time = True
         if 'mem_use' in func_label:
             func_label = f"memory_{func_label.replace('mem_use.', '')}"
             display_label = f"{func_label.replace('memory_', '')} (memory usage)"
@@ -68,36 +68,36 @@ def merge_dot_files(source_name, time_or_mem):
         merged_lines.append("\t}\n")
 
     # add legend at the end of the DOT graph according to what CFGs it has
-    if mem_time:
-        legend_block = '''
-        subgraph cluster_legend {
-            label="Legend";
-            color=black;
-            fontsize=12;
-            legend [shape=none, margin=0, label=<
-                <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
-                    <TR><TD BGCOLOR="#d3d3d3">not executed</TD></TR>
-                    <TR><TD BGCOLOR="#b40426">longer execution time </TD></TR>
-                    <TR><TD BGCOLOR="#da2d29"></TD></TR>
-                    <TR><TD BGCOLOR="#e74834"></TD></TR>
-                    <TR><TD BGCOLOR="#ef6240"></TD></TR>              
-                    <TR><TD BGCOLOR="#a3bee9"></TD></TR>
-                    <TR><TD BGCOLOR="#7fa2e1"></TD></TR>
-                    <TR><TD BGCOLOR="#577dd3"></TD></TR>
-                    <TR><TD BGCOLOR="#3b4cc0">shorter execution time </TD></TR>
-                    <TR><TD BGCOLOR="#FFC0CB">malloc executed</TD></TR>
-                    <TR><TD BGCOLOR="#DDA0DD">free executed</TD></TR>
-                    <TR><TD BGCOLOR="#FFD700">calloc executed</TD></TR>
-                    <TR><TD BGCOLOR="#32CD32">realloc executed</TD></TR>
-                    <TR><TD BGCOLOR="#FFA500">strdup executed</TD></TR>
-                    <TR><TD BGCOLOR="#FF8C69">strndup executed</TD></TR>
-                    <TR><TD BGCOLOR="#26a69a">asprintf executed</TD></TR>
-                    <TR><TD BGCOLOR="#9457eb">getline executed</TD></TR>                                                             
-                </TABLE>
-            >];
-        }
-        '''
-    elif mem_use:
+    # if mem_time:
+    #     legend_block = '''
+    #     subgraph cluster_legend {
+    #         label="Legend";
+    #         color=black;
+    #         fontsize=12;
+    #         legend [shape=none, margin=0, label=<
+    #             <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+    #                 <TR><TD BGCOLOR="#d3d3d3">not executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#b40426">longer execution time </TD></TR>
+    #                 <TR><TD BGCOLOR="#da2d29"></TD></TR>
+    #                 <TR><TD BGCOLOR="#e74834"></TD></TR>
+    #                 <TR><TD BGCOLOR="#ef6240"></TD></TR>              
+    #                 <TR><TD BGCOLOR="#a3bee9"></TD></TR>
+    #                 <TR><TD BGCOLOR="#7fa2e1"></TD></TR>
+    #                 <TR><TD BGCOLOR="#577dd3"></TD></TR>
+    #                 <TR><TD BGCOLOR="#3b4cc0">shorter execution time </TD></TR>
+    #                 <TR><TD BGCOLOR="#FFC0CB">malloc executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#DDA0DD">free executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#FFD700">calloc executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#32CD32">realloc executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#FFA500">strdup executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#FF8C69">strndup executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#26a69a">asprintf executed</TD></TR>
+    #                 <TR><TD BGCOLOR="#9457eb">getline executed</TD></TR>                                                             
+    #             </TABLE>
+    #         >];
+    #     }
+    #     '''
+    if mem_use:
         legend_block = '''
         subgraph cluster_legend {
             label="Legend";
