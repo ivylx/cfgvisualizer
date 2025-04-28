@@ -8,7 +8,7 @@ import matplotlib
 
 def main(jsonl_file, input_dot_file, output_dot_file):
     """
-    Parses JSONL file based and edits input .dot file to include coloring based on profiling data.
+    Parses JSONL file and edits input .dot file to include coloring based on profiling data.
     Outputs new .dot file with coloring.
     """
     basic_blocks = {}
