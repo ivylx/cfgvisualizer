@@ -23,6 +23,18 @@ static const char *PROF_GETLINE_FUNCTION_NAME = "__prof_getline__";
 // - i/o time: special treatment of read, write, etc.?
 // - instruction-level count?
 
+/**
+ * @brief Instruments a free() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the free() call
+ * to track memory deallocation events. The instrumentation captures source location,
+ * caller information, and the address being freed.
+ *
+ * @param M The LLVM Module containing the code
+ * @param Free The CallInst representing the free() call to instrument
+ * @param Line The source code line number where the free() call occurs
+ * @param Col The source code column number where the free() call occurs
+ */
 void instrumentFree(Module *M, CallInst *Free, int Line, int Col) {
   // setup
   auto &Ctx = M->getContext();
@@ -55,6 +67,18 @@ void instrumentFree(Module *M, CallInst *Free, int Line, int Col) {
 
 }
 
+/**
+ * @brief Instruments a malloc() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the malloc() call
+ * to track memory allocation events. The instrumentation captures source location,
+ * caller information, allocation size, and the returned memory address.
+ *
+ * @param M The LLVM Module containing the code
+ * @param Malloc The CallInst representing the malloc() call to instrument
+ * @param Line The source code line number where the malloc() call occurs
+ * @param Col The source code column number where the malloc() call occurs
+ */
 void instrumentMalloc(Module *M, CallInst *Malloc, int Line, int Col) {
   // setup
   auto &Ctx = M->getContext();
@@ -88,6 +112,18 @@ void instrumentMalloc(Module *M, CallInst *Malloc, int Line, int Col) {
 
 }
 
+/**
+ * @brief Instruments a calloc() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the calloc() call
+ * to track memory allocation events. The instrumentation captures source location,
+ * caller information, number of elements, element size, and the returned memory address.
+ *
+ * @param M The LLVM Module containing the code
+ * @param Calloc The CallInst representing the calloc() call to instrument
+ * @param Line The source code line number where the calloc() call occurs
+ * @param Col The source code column number where the calloc() call occurs
+ */
 void instrumentCalloc(Module *M, CallInst *Calloc, int Line, int Col) {
   // setup
   auto &Ctx = M->getContext();
@@ -125,6 +161,18 @@ void instrumentCalloc(Module *M, CallInst *Calloc, int Line, int Col) {
   Builder.CreateCall(ProfCalloc, {LineVal, ColVal, FcnName, BBName, NmembVal, SizeVal, AddrVal});
 }
 
+/**
+ * @brief Instruments a realloc() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the realloc() call
+ * to track memory reallocation events. The instrumentation captures source location,
+ * caller information, new size, original address, and the newly returned memory address.
+ *
+ * @param M The LLVM Module containing the code
+ * @param Realloc The CallInst representing the realloc() call to instrument
+ * @param Line The source code line number where the realloc() call occurs
+ * @param Col The source code column number where the realloc() call occurs
+ */
 void instrumentRealloc(Module *M, CallInst *Realloc, int Line, int Col) {
   // setup
   auto &Ctx = M->getContext();
@@ -159,6 +207,18 @@ void instrumentRealloc(Module *M, CallInst *Realloc, int Line, int Col) {
   });
 }
 
+/**
+ * @brief Instruments a strdup() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the strdup() call
+ * to track string duplication memory allocations. The instrumentation captures source location,
+ * caller information, the original string pointer, and the newly allocated string pointer.
+ *
+ * @param M The LLVM Module containing the code
+ * @param StrdupCall The CallInst representing the strdup() call to instrument
+ * @param Line The source code line number where the strdup() call occurs
+ * @param Col The source code column number where the strdup() call occurs
+ */
 void instrumentStrdup(Module *M, CallInst *StrdupCall, int Line, int Col) {
   auto &Ctx = M->getContext();
   IRBuilder<> Builder(Ctx);
@@ -196,6 +256,19 @@ void instrumentStrdup(Module *M, CallInst *StrdupCall, int Line, int Col) {
   Builder.CreateCall(ProfStrdup, {LineVal, ColVal, FcnName, BBName, OldStr, NewStr});
 }
 
+/**
+ * @brief Instruments a strndup() call with profiling hooks.
+ *
+ * Inserts a call to the profiling function immediately after the strndup() call
+ * to track string duplication memory allocations with size limits. The instrumentation captures
+ * source location, caller information, the original string pointer, maximum length,
+ * and the newly allocated string pointer.
+ *
+ * @param M The LLVM Module containing the code
+ * @param StrndupCall The CallInst representing the strndup() call to instrument
+ * @param Line The source code line number where the strndup() call occurs
+ * @param Col The source code column number where the strndup() call occurs
+ */
 void instrumentStrndup(Module *M, CallInst *StrndupCall, int Line, int Col) {
   auto &Ctx = M->getContext();
   IRBuilder<> Builder(Ctx);
@@ -227,6 +300,21 @@ void instrumentStrndup(Module *M, CallInst *StrndupCall, int Line, int Col) {
   Builder.CreateCall(ProfStrndup, {LineVal, ColVal, FcnName, BBName, OldStr, NVal, NewStr});
 }
 
+/**
+ * @brief Instruments a call to `asprintf` to record profiling information after the call.
+ * 
+ * After the `asprintf` call, this function inserts a profiling call to the function 
+ * specified by PROF_ASPRINTF_FUNCTION_NAME. It records the source line and column numbers, 
+ * the parent function and basic block names, and the resulting formatted string pointer.
+ * 
+ * The resulting string is loaded from the output pointer argument (char **out).
+ * If the parent function or basic block does not have a name, "anon" is used instead.
+ * 
+ * @param M The LLVM Module containing the profiling function declaration.
+ * @param Asprintf The CallInst representing the `asprintf` call to instrument.
+ * @param Line The source code line number associated with the call.
+ * @param Col The source code column number associated with the call.
+ */
 void instrumentAsprintf(Module *M, CallInst *Asprintf, int Line, int Col) {
   auto &Ctx = M->getContext();
   IRBuilder<> Builder(Ctx);
@@ -257,6 +345,23 @@ void instrumentAsprintf(Module *M, CallInst *Asprintf, int Line, int Col) {
   Builder.CreateCall(ProfAsprintf, {LineVal, ColVal, FcnName, BBName, ResultPtr});
 }
 
+/**
+ * @brief Instruments a call to `getline` to record profiling information before and after the call.
+ * 
+ * Captures the value of the line buffer pointer before and after the `getline` call,
+ * as well as the size of the buffer allocated. 
+ * Inserts a call to the profiling function specified by PROF_GETLINE_FUNCTION_NAME
+ * immediately after the `getline` call, passing in the line and column numbers, 
+ * the parent function and basic block names, the old and new line buffer pointers, 
+ * and the size of the allocated buffer.
+ * 
+ * If the parent function or basic block does not have a name, "anon" is used.
+ * 
+ * @param M The LLVM Module containing the profiling function declaration.
+ * @param Call The CallInst representing the `getline` call to instrument.
+ * @param Line The source code line number associated with the call.
+ * @param Col The source code column number associated with the call.
+ */
 void instrumentGetline(Module *M, CallInst *Call, int Line, int Col) {
   LLVMContext &Ctx = M->getContext();
   IRBuilder<> Builder(Ctx);
@@ -289,6 +394,19 @@ void instrumentGetline(Module *M, CallInst *Call, int Line, int Col) {
   Builder.CreateCall(ProfGetline, {LineVal, ColVal, FcnName, BBName, OldLinePtr, NewLinePtr, NVal});
 }
 
+/**
+ * @brief Instruments a basic block to record profiling timestamps at entry and exit points.
+ * 
+ * Inserts calls to the profiling function specified by PROF_BB_TIME_FUNCTION_NAME
+ * at the beginning and end of the given basic block. 
+ * These calls record the name of the parent function, the basic block name, and 
+ * whether the timestamp marks the start (entry) or end (exit) of the block.
+ * 
+ * If the function or basic block does not have a name, a default value of "anon" is used.
+ * 
+ * @param M The LLVM Module containing the profiling function declaration.
+ * @param BB The BasicBlock to instrument.
+ */
 void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   // setup
   auto &Context = M->getContext();
@@ -316,6 +434,21 @@ void instrumentBBProfTime(Module *M, BasicBlock *BB) {
   Builder.CreateCall(ProfTime, {FcnName, BBName, End});
 }
 
+/**
+ * @brief Instruments a function call to record profiling timestamps before and after its execution.
+ * 
+ * Inserts calls to the profiling function specified by PROF_CALL_TIME_FUNCTION_NAME
+ * immediately before and after the given function call instruction. 
+ * This captures timing information at the line and column specified.
+ * 
+ * If the function call is not the last instruction in its basic block, the "after" timestamp
+ * is inserted before the next instruction. Otherwise, it is inserted before the basic block's terminator.
+ * 
+ * @param M The LLVM Module containing the profiling function declaration.
+ * @param Call The function call instruction to instrument.
+ * @param Line The source code line number associated with the call.
+ * @param Col The source code column number associated with the call.
+ */
 void instrumentCallProfTime(Module *M, CallInst *Call, int Line, int Col) {
   auto &Context = M->getContext();
   auto Int32Type = Type::getInt32Ty(Context);
@@ -344,6 +477,26 @@ void instrumentCallProfTime(Module *M, CallInst *Call, int Line, int Col) {
   }
 }
 
+/**
+ * @brief Instruments a function with profiling hooks for memory and function calls.
+ * 
+ * This pass runs on a given LLVM Function and inserts calls to profiling functions 
+ * to monitor the following:
+ * - Basic block execution times.
+ * - Allocations and deallocations (e.g., malloc, calloc, realloc, free).
+ * - String operations (e.g., strdup, strndup, asprintf).
+ * - Line and column-level profiling for integer-returning function calls.
+ *
+ * The function performs the following steps:
+ * 1. Prepares types and ensures all profiling function declarations exist in the module.
+ * 2. Iterates over all basic blocks and instructions in the function.
+ * 3. Instruments each basic block for profiling.
+ * 4. Instruments specific function calls (e.g., malloc, calloc) based on function name.
+ * 5. Skips instructions without debug information.
+ *
+ * @param F Reference to the LLVM Function to instrument.
+ * @return true Always returns true, indicating the function was modified.
+ */
 bool ProfileInstrument::runOnFunction(Function &F) {
   // setup
   auto FunctionName = F.getName().str();
