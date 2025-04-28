@@ -4,6 +4,9 @@ import os
 import re
 
 def merge_dot_files(source_name, time_or_mem):
+    """
+    Merges relevant CFGs for a single C program with proper labeling and color legend.
+    """
     suf = "_time" if time_or_mem == "time" else "_mem"
 
     # collect matching dot files with the same source_name
