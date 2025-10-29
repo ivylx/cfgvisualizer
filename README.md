@@ -1,9 +1,9 @@
 # CIS547 Project - Profiling Visualization
 
 ## Members
-* Ivy Luxen - ivyluxen@seas.upenn.edu
-* Cindy Nguyen - clnguyen@seas.upenn.edu
-* Adam Streff - adstr@seas.upenn.edu
+* Ivy L. Xie
+* Cindy Nguyen
+* Adam Streff
 
 ## Project Structure
 
