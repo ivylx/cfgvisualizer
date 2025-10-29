@@ -1,7 +1,7 @@
 # CIS547 Project - Profiling Visualization
 
 ## Members
-* Ivy L. Xie
+* Ivy Xie
 * Cindy Nguyen
 * Adam Streff
 
